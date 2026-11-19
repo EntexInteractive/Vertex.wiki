@@ -1,7 +1,3 @@
-# Getting started
-
-This page takes you from nothing to a first revision: run a server, install `vx`, and submit a folder.
-
 ## 1. Run a server
 
 You need [Docker](https://docs.docker.com/get-docker/). The repository's compose file starts the server with
