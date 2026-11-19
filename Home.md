@@ -8,7 +8,7 @@ locking, large binaries), git's ease of use, and a stateless server that scales 
 
 | Page | What's in it |
 |---|---|
-| [Getting started](getting-started.md) | Run a server, install `vx`, and submit your first revision. |
+| [Getting started](https://github.com/EntexInteractive/Vertex/wiki/Getting-Started) | Run a server, install `vx`, and submit your first revision. |
 | [Concepts](concepts.md) | Projects, workspaces, branches, revisions and locks, with a git and Perforce comparison. |
 | [Command reference](commands.md) | Every `vx` command and option. |
 | [File locking](locking.md) | How files lock automatically when you change them, and how others see it. |
