@@ -1,5 +1,3 @@
-# Workspaces
-
 A workspace is any folder with a `.vx/` directory at its root. It holds your files and just enough metadata to know
 what changed, never history. This page covers what's in `.vx/`, how `vx status` stays fast on 100,000+ files, and how
 sync, checkout and the per-user files work.
@@ -50,7 +48,7 @@ scanner guards against this the way git does: a file's stats are trusted only if
 
 `.vxignore` is applied only to untracked files, so ignoring a tracked file never deletes it from the server. Ignored
 folders are skipped during the listing, so `DerivedDataCache/` costs nothing to scan. See
-[Ignore rules](../ignore-rules.md).
+[Ignore rules](Ignore-Rules).
 
 ### Paths and case
 
@@ -65,7 +63,7 @@ name differs only in case keeps the index's spelling, so it doesn't appear as a 
 2. Ask the server for the head changes since the synced revision (`GetHeadChanges`), paged 10,000 files at a time. A
    normal sync gets only what changed. A first sync, an older revision, or a new branch gets the **full** list.
 3. Download files whose content id differs from the index, reusing chunks from the local copy (see
-   [Storage](storage.md#downloading)).
+   [Storage](Storage#downloading)).
 4. If the list was full, remove tracked files that aren't in it.
 5. Record the new synced revision.
 
@@ -92,7 +90,7 @@ folder is an ordinary folder again and `vx init` can start a new project in it.
 After every scan, the lock step (`WorkspaceLocks`) locks changed files, releases unchanged ones, applies others' lock
 events since the stored sequence number, and flips read-only flags only where a lock changed. The interactive session
 runs the same logic live from a file watcher and the event stream (`WorkspaceMonitor`), and pauses itself while a
-command runs, so the index has one writer at a time. See [File locking](../locking.md).
+command runs, so the index has one writer at a time. See [File locking](Locking).
 
 ## Per-user files
 

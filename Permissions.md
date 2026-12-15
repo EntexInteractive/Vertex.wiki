@@ -1,5 +1,3 @@
-# Users and permissions
-
 Every command except `vx info` and `vx login` needs a login. Permissions are deliberately simple: three fixed levels,
 granted per project to users or groups, with no custom roles.
 
@@ -29,14 +27,14 @@ vx access                                        # check the result
 vx user disable bob                              # someone leaves: blocks logins, ends sessions
 ```
 
-See the [command reference](commands.md#access) for every option.
+See the [command reference](Commands#access) for every option.
 
 ## The first admin
 
 On first start, while no users exist, the server creates an `admin` server admin with the password in
 `VX_ADMIN_PASSWORD`. The variable is ignored afterwards. Log in as `admin`, add real users, make at least one of them a
 server admin with `vx user admin <name>`, and change or retire the bootstrap account. See
-[Configuration](server/configuration.md).
+[Configuration](Configuration).
 
 ## How it works inside
 

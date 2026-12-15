@@ -1,8 +1,6 @@
-# Benchmarking a deployment
-
 `Vertex.Tests` builds `vx-bench`, which loads a server the way real clients do (same gRPC-Web calls as `vx`, through
 the same client interfaces) and reports client-side latency percentiles and throughput, with each scenario's UTC
-window so you can line it up with the server's [metrics](../server/monitoring.md). It uses your `vx login` for the
+window so you can line it up with the server's [metrics](Monitoring). It uses your `vx login` for the
 server (or `--token`, or `VX_BENCH_TOKEN`) and creates a `bench-<time>` project per run (or uses `--project`).
 
 ```sh

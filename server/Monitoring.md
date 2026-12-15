@@ -1,5 +1,3 @@
-# Monitoring
-
 Set `VX_METRICS_PORT` and point Prometheus at it; build dashboards and alerts in Grafana. The metrics come from
 OpenTelemetry and are only served on that port, never on the public one:
 
@@ -18,7 +16,7 @@ and Npgsql (query durations, pool usage) metrics, the server reports its own. Du
 | Metric | What it tells you |
 |---|---|
 | `vertex_project_lock_wait_seconds` (by `operation`) | Time writes wait for their project. Writes in a project run one transaction at a time; this climbing is the first sign a project is near its write limit. |
-| `vertex_project_lock_held_seconds`, `vertex_db_commit_seconds` (by `operation`: locks, submit) | How long each project transaction holds the project, and how much of that is the commit (the database's durable write). A project does at most one transaction per hold time; when the commit dominates, the database's storage is the limit (see [PostgreSQL on ZFS](performance.md#postgresql-on-zfs)). |
+| `vertex_project_lock_held_seconds`, `vertex_db_commit_seconds` (by `operation`: locks, submit) | How long each project transaction holds the project, and how much of that is the commit (the database's durable write). A project does at most one transaction per hold time; when the commit dominates, the database's storage is the limit (see [PostgreSQL on ZFS](Performance#postgresql-on-zfs)). |
 | `vertex_project_writes_batch` | Lock and unlock requests that shared one transaction. Concurrent requests for a project are combined, so under load one commit covers many of them. |
 | `vertex_events_delivery_delay_seconds` | Time from a change to it reaching a client's stream: how "live" locks and read-only flags really are. |
 | `vertex_events_delivered_total`, `vertex_events_recorded_total` (by `type`) | Push volume. Delivered ≈ recorded × subscribers, the main CPU cost. |
@@ -46,7 +44,7 @@ These are starting points; tune the thresholds to your own baseline after a week
 | Alert | Condition | Usually means |
 |---|---|---|
 | Project write saturation | p95 of `vertex_project_lock_wait_seconds` above 1 s for 10 min | One busy project is queueing on its write lock. Check `vertex_db_commit_seconds`. |
-| Slow commits | p95 of `vertex_db_commit_seconds` above 50 ms | The database's disk is slow at synchronous writes. See [Performance](performance.md). |
+| Slow commits | p95 of `vertex_db_commit_seconds` above 50 ms | The database's disk is slow at synchronous writes. See [Performance](Performance). |
 | Overload | `vertex_grpc_errors_total{status="Unavailable"}` rising | Database pool exhausted, or S3 timing out. The server log names the cause. |
 | Server bug | Any `vertex_grpc_errors_total{status="Internal"}` | A bug. Report it with the log line. |
 | Stale pushes | p95 of `vertex_events_delivery_delay_seconds` above 5 s | Clients see others' locks late. Check Redis and instance CPU. |

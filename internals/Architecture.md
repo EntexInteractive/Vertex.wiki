@@ -1,5 +1,3 @@
-# Architecture
-
 Vertex is a central server and thin clients. The server is stateless: everything durable lives in PostgreSQL and S3,
 so any instance can serve any request and you scale by adding instances.
 
@@ -64,18 +62,18 @@ Simpler resources (projects, branches, users, groups, access, login) are REST co
 ## A submit, end to end
 
 1. **Scan** (client): compare the folder with `.vx/index`, re-hashing only files whose size or timestamp changed.
-   See [Workspaces](workspaces.md).
+   See [Workspaces](Workspaces).
 2. **Chunk** (client): split each changed file with FastCDC and hash every chunk; the file id is a hash of the chunk
-   list. See [Storage](storage.md).
+   list. See [Storage](Storage).
 3. **Find missing** (server, PostgreSQL): `FindMissingFiles`, then `FindMissingChunks` for files the server lacks.
 4. **Upload** (server, S3): only missing chunks, zstd-compressed, in parallel 4 MB batches. The server verifies each
    chunk's hash before storing it.
 5. **Commit manifests** (server, PostgreSQL): `SubmitFiles` records each new file's chunk list.
 6. **Submit** (server, PostgreSQL): one transaction locks the project's counters row, checks every file against the
    head (out of date?) and the locks (held by someone else?), writes the revision, its changes and the new head,
-   releases the submitter's locks, and appends events. See [History and revisions](history.md).
+   releases the submitter's locks, and appends events. See [History and revisions](History).
 7. **Notify** (server, Redis): after commit, other instances are woken and push the events to subscribed clients.
-   See [Events](events.md).
+   See [Events](Events).
 8. **Merge chain** (server): if the branch has a merge target, the server merges onward, hop by hop.
 
 Steps 3 to 5 happen before the transaction in step 6, so slow uploads never hold a project's write lock.

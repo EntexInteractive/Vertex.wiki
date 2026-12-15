@@ -1,5 +1,3 @@
-# History and revisions
-
 All history lives on the server, in PostgreSQL. This page covers how revisions are stored, how a submit decides
 whether it's allowed, and why writes to a project are serialized.
 
@@ -51,7 +49,7 @@ Then `RevisionsRepository.SubmitAsync` runs one transaction:
 7. Commit.
 
 After the commit the server caches the branch's new head revision, notifies event subscribers, and runs the branch's
-[merge chain](../branching-and-merging.md#merge-chains).
+[merge chain](Branching-and-Merging#merge-chains).
 
 A submit is atomic: either every file lands in one revision or none do.
 
@@ -75,7 +73,7 @@ The cost is that a project does at most one write per commit latency. Vertex kee
 - Merges plan without the lock and only take it to write, replanning if the branches moved.
 
 `vertex_project_lock_wait_seconds`, `vertex_project_lock_held_seconds` and `vertex_db_commit_seconds` show where the
-time goes. See [Performance](../server/performance.md#writes-serialize-per-project).
+time goes. See [Performance](Performance#writes-serialize-per-project).
 
 ## Reading the head
 
@@ -96,7 +94,7 @@ between pages can't mix two versions into one sync.
 Creating a branch copies the parent's `revisions.head` rows in one transaction under the counters lock and records
 the parent's head as `base_revision`. No content is copied. A branch's head revision is
 `GREATEST(base_revision, its own latest)`. A blank branch starts with no rows and no base. See
-[Branching and merging](../branching-and-merging.md).
+[Branching and merging](Branching-and-Merging).
 
 ## Upstreams
 

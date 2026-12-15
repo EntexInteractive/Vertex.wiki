@@ -1,5 +1,3 @@
-# Configuration
-
 The server is configured entirely through environment variables. At startup, it validates them and exits with a list
 of every missing or invalid setting, so a bad configuration fails fast with one message instead of one error at a
 time.
@@ -37,7 +35,7 @@ The server doesn't create the bucket, so create it first (the compose stack's `r
 writes and deletes objects (`s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, the last used by garbage collection
 through batched `DeleteObjects` calls); it never lists them. Chunks are
 stored under `chunks/` (sharded by hash prefix) and older manifests under `manifests/`; see
-[Storage](../internals/storage.md).
+[Storage](Storage).
 
 ## Garbage collection
 
@@ -46,11 +44,11 @@ frees nothing at once. A background job on the server finds content that no revi
 stages: a run marks it condemned, and a run at least `VX_GC_GRACE_DAYS` later deletes it, unless an upload or merge
 used it again in the meantime. With the defaults, content is deleted two to three weeks after the last revision using
 it goes away. Only one instance runs it at a time (a PostgreSQL advisory lock), runs are recorded in
-`files.gc_runs`, and each run logs one summary line. See [Storage](../internals/storage.md#garbage-collection) and the
-`vertex_gc_*` metrics in [Monitoring](monitoring.md).
+`files.gc_runs`, and each run logs one summary line. See [Storage](Storage#garbage-collection) and the
+`vertex_gc_*` metrics in [Monitoring](Monitoring).
 
 Keep the grace period longer than the gap between your PostgreSQL and S3 backups (see
-[Best practices](../best-practices.md#running-a-server)).
+[Best practices](Best-Practices#running-a-server)).
 
 ## Redis
 
@@ -62,14 +60,14 @@ since cache keys aren't namespaced per server.
 
 Losing Redis never loses data. Without it, caches fall back to each instance's memory, and instances notice each
 other's events through 30 s checks instead of right away. `vertex_redis_connected` shows the state. See
-[Caching](../internals/caching.md).
+[Caching](Caching).
 
 ## PostgreSQL connection pool
 
 Each instance keeps its own pool (`Maximum Pool Size`, default 100). With several instances, make sure their pools
 together stay under PostgreSQL's `max_connections`, or put PgBouncer in front in transaction mode. When calls fail
 with `Unavailable` and the log names the pool, check `db_client_connection_*` metrics before raising the limit: a
-full pool usually means slow commits, not too few connections (see [Performance](performance.md)).
+full pool usually means slow commits, not too few connections (see [Performance](Performance)).
 
 ## Adding a setting (contributors)
 

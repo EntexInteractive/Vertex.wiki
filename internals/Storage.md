@@ -1,5 +1,3 @@
-# Storage
-
 Vertex stores file content in a content-addressable store (CAS): content is split into chunks, each chunk is named by
 the SHA-256 of its bytes, and the same bytes are stored once, whatever file, branch or project they appear in. This is
 what makes big binary projects cheap to submit, branch and sync.
@@ -82,7 +80,7 @@ with "run `vx submit` again" if an upload didn't finish.
 4. `SubmitFiles` commits each new file's manifest.
 
 The server checks every received chunk's hash before storing it, and limits how many chunks it holds in memory at
-once across all transfers ([transfer slots](../server/performance.md#transfer-slots-and-memory)), so a burst of
+once across all transfers ([transfer slots](Performance#transfer-slots-and-memory)), so a burst of
 uploads slows down rather than exhausting memory.
 
 ## Downloading
@@ -146,7 +144,7 @@ Each run is recorded in `files.gc_runs` (counts, raw bytes freed, error) and log
 `vertex_transfer_chunks_total` and `vertex_transfer_files_total` by `result` (`new` or `deduplicated`) show how much
 content clients didn't have to send. `vertex_storage_duration_seconds` shows S3 latency, and
 `vertex_storage_cache_total` how often the in-memory cache answered an existence check. `vertex_gc_*` covers garbage
-collection. See [Monitoring](../server/monitoring.md).
+collection. See [Monitoring](Monitoring).
 
 ## Not built yet
 

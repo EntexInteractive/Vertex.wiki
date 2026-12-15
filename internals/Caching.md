@@ -1,5 +1,3 @@
-# Caching
-
 Most calls a busy server answers are reads of things that rarely change: who owns this token, does this branch exist,
 what access does this user have. Vertex caches those in two layers, so the common path never touches PostgreSQL, and
 keeps the cache correct by invalidating on every write rather than waiting for entries to expire.
@@ -47,12 +45,12 @@ Cache a read when it's read far more often than written and every write can inva
 
 Besides the cache, Redis carries:
 
-- **Event wake-ups** between instances (`events:{project}` channels). See [Events](events.md).
+- **Event wake-ups** between instances (`events:{project}` channels). See [Events](Events).
 - **Login throttling counters**, so failed-login limits hold across instances. See
-  [Users and permissions](../permissions.md#brute-force-protection).
+  [Users and permissions](Permissions#brute-force-protection).
 
 Everything in Redis can be rebuilt, which is why it should run as a pure cache with no persistence. See
-[Configuration](../server/configuration.md#redis).
+[Configuration](Configuration#redis).
 
 ## Content existence
 
@@ -60,7 +58,7 @@ The content index (which chunks and files are stored) has its own in-memory cach
 at most 10 minutes. Content only disappears through garbage collection, which first condemns it, waits out a grace
 period of at least 15 minutes and then a further 5-minute window, so a cached "yes" is never relied on after the
 content is gone. The expiry is absolute, not sliding, so a hot entry can't outlive those waits. Negative answers
-aren't cached, because the chunk may be uploaded a moment later. `vertex_storage_cache_total` shows its hit rate. See [Storage](storage.md).
+aren't cached, because the chunk may be uploaded a moment later. `vertex_storage_cache_total` shows its hit rate. See [Storage](Storage).
 
 ## Serialization
 

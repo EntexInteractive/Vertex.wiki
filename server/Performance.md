@@ -1,5 +1,3 @@
-# Performance tuning
-
 Most of a Vertex server's limits come from three things: how fast PostgreSQL can commit, how much memory each
 instance has for transfers, and how fast S3 answers. This page explains each one and what to change.
 
@@ -68,13 +66,13 @@ for up to 10 minutes. S3 is only touched to read or write chunk bytes, and by ga
 Garbage collection runs weekly by default and costs one pass over `revisions.head`, `revisions.changes` and the live
 manifests: about 5 s and a flat ~200 MB on the instance that runs it for 500,000 live files. Uploads pay one extra
 indexed query per `UploadChunks` call to refuse content that's being deleted. See
-[Storage](../internals/storage.md).
+[Storage](Storage).
 
 ## Caching
 
 Hot reads (projects, branches, access levels, tokens, head revisions, the latest event number) are cached in memory,
 then Redis, so most calls don't touch PostgreSQL. The no-change path of a one-off `vx status` lock check is answered
-from Redis alone. Check `vertex_cache_lookups_total` for hit rates. See [Caching](../internals/caching.md).
+from Redis alone. Check `vertex_cache_lookups_total` for hit rates. See [Caching](Caching).
 
 ## Database pool
 
@@ -92,5 +90,5 @@ doesn't grow with instances; it's set by commit latency.
 
 ## Measure it
 
-Use [`vx-bench`](../tools/benchmarking.md) against your deployment, with Prometheus scraping every 5 s, before and
+Use [`vx-bench`](Benchmarking) against your deployment, with Prometheus scraping every 5 s, before and
 after a change. The `team` profile shows what people feel; `standard` and `stress` find the ceiling.

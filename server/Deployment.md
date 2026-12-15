@@ -1,5 +1,3 @@
-# Deploying the server
-
 A Vertex deployment is one or more stateless server instances in front of three services:
 
 - **PostgreSQL** (required): projects, branches, revisions, locks, users, events, and the index of stored content.
@@ -8,7 +6,7 @@ A Vertex deployment is one or more stateless server instances in front of three 
   memory-only cache and instances notice each other's events through 30 s checks.
 
 Every instance can serve any request, so add instances behind a load balancer to scale out. See
-[Architecture](../internals/architecture.md).
+[Architecture](Architecture).
 
 ## Docker images
 
@@ -24,7 +22,7 @@ Server images for `linux/amd64` and `linux/arm64` are published to the GitHub Co
 docker pull ghcr.io/entexinteractive/vertex-server:stable
 ```
 
-Configure it with the environment variables in [Configuration](configuration.md). The repository's
+Configure it with the environment variables in [Configuration](Configuration). The repository's
 `docker-compose.yml` is a complete working example (server, PostgreSQL, Redis, RustFS and a bucket-creating init
 container) with development credentials. To change them, copy `.env.example` to `.env`.
 
@@ -32,7 +30,7 @@ container) with development credentials. To change them, copy `.env.example` to 
 
 Every [release](https://github.com/EntexInteractive/Vertex/releases/latest) also includes a self-contained server
 for Windows, Linux and macOS (`VertexServer-<platform>`, e.g. `VertexServer-linux-x64.tar.gz`), with no .NET install
-needed. Extract it, set the [environment variables](configuration.md), and run `VertexServer`. You still need
+needed. Extract it, set the [environment variables](Configuration), and run `VertexServer`. You still need
 PostgreSQL and S3-compatible storage; Redis is optional.
 
 ## Running from an IDE
@@ -78,10 +76,10 @@ accepts both gRPC-Web and native gRPC.
 
 - Use the `stable` tag or a pinned version, not `latest`.
 - Set a strong `VX_ADMIN_PASSWORD` for the first start, then create real admins (see
-  [Users and permissions](../permissions.md#the-first-admin)).
+  [Users and permissions](Permissions#the-first-admin)).
 - Terminate TLS at the server or at a proxy that speaks HTTP/2 to it, and set `VX_TRUSTED_PROXIES`.
-- Run Redis as a pure cache, one per deployment (see [Configuration](configuration.md#redis)).
-- Turn on metrics with `VX_METRICS_PORT` and keep that port private (see [Monitoring](monitoring.md)).
-- Put PostgreSQL on storage with fast synchronous writes (see [Performance](performance.md)).
-- Back up PostgreSQL and the S3 bucket together (see [Best practices](../best-practices.md#running-a-server)).
-- Load-test it before people depend on it (see [Benchmarking](../tools/benchmarking.md)).
+- Run Redis as a pure cache, one per deployment (see [Configuration](Configuration#redis)).
+- Turn on metrics with `VX_METRICS_PORT` and keep that port private (see [Monitoring](Monitoring)).
+- Put PostgreSQL on storage with fast synchronous writes (see [Performance](Performance)).
+- Back up PostgreSQL and the S3 bucket together (see [Best practices](Best-Practices#running-a-server)).
+- Load-test it before people depend on it (see [Benchmarking](Benchmarking)).

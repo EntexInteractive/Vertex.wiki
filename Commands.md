@@ -6,7 +6,7 @@ Access
 Shows who can access the project: every user and group with a grant and their level (`read`, `write` or `manage`).
 Only they and server admins can see the project. Run it inside a workspace to see that workspace's project, or name
 one with `--project`.
-See [Users and permissions](permissions.md).
+See [Users and permissions](Permissions).
 
 | Parameter | Short hand | Type | Required | Description |
 |---|---|---|---|---|
@@ -70,7 +70,7 @@ Branch
 Shows, lists, creates or deletes branches. With no name it shows the workspace's current branch and where it merges
 to. `vx branch list` lists the project's branches. `vx branch <name>` creates a branch as a copy of the current branch
 as last submitted: the server copies the file list, so nothing is uploaded. Outside a workspace, a new branch copies
-`main`. See [Branching and merging](branching-and-merging.md).
+`main`. See [Branching and merging](Branching-and-Merging).
 
 | Parameter | Short hand | Type | Required | Description |
 |---|---|---|---|---|
@@ -102,7 +102,7 @@ afterwards and its files stay where they are, so `vx init` can start a new proje
 takes its files from (see [`vx upstream`](#upstream)) can't be deleted until that project runs `vx upstream clear`.
 
 _Note: Storage isn't freed at once. Content only the deleted project used is removed by the server's garbage
-collection, normally two to three weeks later (see [Storage](internals/storage.md#garbage-collection))._
+collection, normally two to three weeks later (see [Storage](Storage#garbage-collection))._
 
 ### Merge chains
 
@@ -378,12 +378,12 @@ Init
 
 Creates a project on the server, named after the folder, with a default branch, then makes the folder its workspace
 (a `.vx/` folder at its root). Nothing is uploaded until the first `vx submit`. When it recognizes the project type it
-also writes a starter `.vxignore` (see [Ignore rules](ignore-rules.md)).
+also writes a starter `.vxignore` (see [Ignore rules](Ignore-Rules)).
 
 With `--upstream`, the new branch takes its files from a branch of another project, such as a game built on a studio
 engine. The server copies the upstream's files onto the branch as its first revision (no content is copied, only the
 file list), and they are downloaded into the folder next to the files already there. See
-[Sharing an engine across projects](branching-and-merging.md#sharing-an-engine-across-projects).
+[Sharing an engine across projects](Branching-and-Merging#sharing-an-engine-across-projects).
 
 | Parameter | Short hand | Type | Required | Description |
 |---|---|---|---|---|
@@ -423,7 +423,7 @@ Locks
 
     vx locks [paths] [--parallel] [--server] [--verbose]
 
-Lists who has which files locked on the workspace's branch, and on which machine. See [File locking](locking.md).
+Lists who has which files locked on the workspace's branch, and on which machine. See [File locking](Locking).
 
 | Parameter | Short hand | Type | Required | Description |
 |---|---|---|---|---|
@@ -490,7 +490,7 @@ Merge
 Merges another branch's changes into the workspace's branch (or into `--into`) as one revision. It runs entirely on
 the server, so nothing is downloaded. Every file changed on the source since the last merge between the two branches
 is taken. It works between any branches that share history: a parent and child in either direction, or siblings.
-Run `vx sync` afterwards to get the result. See [Branching and merging](branching-and-merging.md).
+Run `vx sync` afterwards to get the result. See [Branching and merging](Branching-and-Merging).
 
 `vx merge upstream` takes in the new revisions of the branch's upstream (a branch of another project, see
 [`vx upstream`](#upstream)), and `vx merge --into upstream` sends the branch's own changes to the upstream's files back
@@ -704,7 +704,7 @@ _Note: A submit can hold at most 250,000 files. Submit a folder at a time for mo
 
 Each changed file is split into chunks, and only chunks the server doesn't already store are sent. Unchanged parts of
 a large asset, files that exist elsewhere in the project, and a re-submit after an interrupted upload cost almost
-nothing. See [Storage](internals/storage.md).
+nothing. See [Storage](Storage).
 
 #### Examples
 
@@ -790,7 +790,7 @@ Shows where the workspace's branch takes its files from: its upstream, a branch 
 engine. The branch holds its own copy of the upstream's files, takes the upstream's new revisions with
 `vx merge upstream`, and sends its own changes to them back with `vx merge --into upstream`. This shows the upstream
 revision the branch has taken in, how many came after it, and how many of the upstream's files differ between the two.
-See [Sharing an engine across projects](branching-and-merging.md#sharing-an-engine-across-projects).
+See [Sharing an engine across projects](Branching-and-Merging#sharing-an-engine-across-projects).
 
 | Parameter | Short hand | Type | Required | Description |
 |---|---|---|---|---|

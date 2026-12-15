@@ -13,7 +13,7 @@ cd Vertex
 docker compose up -d --build          # server + PostgreSQL + Redis + RustFS on http://127.0.0.1:5000
 ```
 
-For a real deployment, see [Deploying the Vertex server](server/deployment.md).
+For a real deployment, see [Deploying the Vertex server](Deployment).
 
 ## 2. Install `vx` (the Vertex command-line)
 
@@ -52,7 +52,7 @@ vx status              # lists files changed since the last submit or sync
 vx submit -m "Initial" # submits every change as one revision (#1)
 ```
 
-*NOTE: It is recommended to use a [`.vxignore`](ignore-rules.md) for large projects.*
+*NOTE: It is recommended to use a [`.vxignore`](Ignore-Rules) for large projects.*
 
 ## 5. Work with others
 
@@ -75,7 +75,7 @@ vx submit -m "Fix jump"
 ## The interactive session
 
 Running `vx` with no command opens a prompt (`Vertex >`) that stays open until you type `exit`. Inside it, type
-commands without the `vx` prefix. While the session is open in a workspace, it watches that workspace, locks files after you save them, and prints what others lock and submit as they happen. See [File locking](locking.md).
+commands without the `vx` prefix. While the session is open in a workspace, it watches that workspace, locks files after you save them, and prints what others lock and submit as they happen. See [File locking](Locking).
 
 ## When something goes wrong
 
@@ -85,6 +85,6 @@ commands without the `vx` prefix. While the session is open in a workspace, it w
 
 ## Next
 
-- [Concepts](concepts.md): projects, workspaces, branches, revisions and locks.
-- [Command reference](commands.md): every command and option.
-- [Best practices](best-practices.md): how to set up a project and a team.
+- [Concepts](Concepts): projects, workspaces, branches, revisions and locks.
+- [Command reference](Commands): every command and option.
+- [Best practices](Best-Practices): how to set up a project and a team.

@@ -1,5 +1,3 @@
-# Events
-
 Every change that other parts of Vertex may react to (locks, revisions, merges, and later builds) is recorded as a
 **project event**. Clients get events pushed over a stream, and server-side features react to them through event
 handlers. There is one mechanism for all of this. Vertex has no per-feature polling and no other journals.
@@ -80,7 +78,7 @@ Server features that react to events implement `IEventHandler` and are registere
 
 `vertex_events_recorded_total` and `vertex_events_delivered_total` (by `type`), `vertex_events_delivery_delay_seconds`,
 `vertex_event_streams`, `vertex_event_feeds` and `vertex_events_handler_lag`. See
-[Monitoring](../server/monitoring.md).
+[Monitoring](Monitoring).
 
 ## Code
 

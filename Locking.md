@@ -1,5 +1,3 @@
-# File locking
-
 Binary assets such as maps, meshes and textures can't be merged, so two people editing one means one of them loses
 their work. Vertex prevents that with exclusive locks, taken automatically when you change a file. There is no
 `p4 edit` or checkout step to remember.
@@ -66,12 +64,12 @@ Lock and unlock requests for a project go through a write queue (`ProjectWriteQu
 run in one transaction with one commit. That transaction locks the project's counters row, the same row a submit
 locks, so a submit's "is anything locked by someone else?" check can't race a new lock. Each change appends a
 `lock.locked` or `lock.released` event in the same transaction, and connected clients are notified after the commit.
-See [History and revisions](internals/history.md) and [Events](internals/events.md).
+See [History and revisions](History) and [Events](Events).
 
 The metrics `vertex_locks_granted_total`, `vertex_locks_contended_total` and `vertex_locks_released_total` (by
-reason: submitted, reverted, unlocked) show locking activity. See [Monitoring](server/monitoring.md).
+reason: submitted, reverted, unlocked) show locking activity. See [Monitoring](Monitoring).
 
 ## See also
 
-- [Best practices](best-practices.md#daily-work) for lock etiquette.
-- [`vx locks`](commands.md#locks) and [`vx unlock`](commands.md#unlock).
+- [Best practices](Best-Practices#daily-work) for lock etiquette.
+- [`vx locks`](Commands#locks) and [`vx unlock`](Commands#unlock).

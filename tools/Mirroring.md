@@ -1,5 +1,3 @@
-# Mirroring to git and Perforce
-
 VertexMirror keeps Vertex branches in step with git repositories and/or Perforce depot paths, in both directions. One
 mirror process handles every project listed in its `config.yml`. It runs as a service next to the server: in a
 container, as a systemd unit or as a Windows Service.

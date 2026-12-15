@@ -1,5 +1,3 @@
-# Ignore rules
-
 A `.vxignore` file at the workspace root lists files Vertex should leave out: build output, caches, logs and IDE
 files. It uses `.gitignore` syntax, and it is a normal file, so submit it and everyone gets the same rules.
 

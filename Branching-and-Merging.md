@@ -1,5 +1,3 @@
-# Branching and merging
-
 Branches in Vertex are cheap server-side copies, and merges run entirely on the server, at the file level. Nothing is
 downloaded to branch or merge. You sync afterwards to get the result.
 
@@ -20,7 +18,7 @@ others).
 
 The project's default branch (the one `vx init` made, usually `main`) is special: it can only be deleted as the
 project's last branch, and deleting it deletes the project. See
-[Deleting the default branch](commands.md#deleting-the-default-branch-and-the-project).
+[Deleting the default branch](Commands#deleting-the-default-branch-and-the-project).
 
 `vx checkout` refuses while you have local changes, then downloads only the files whose content differs between the
 two branches. Switching between two branches of a 100 GB project that differ in a handful of files takes seconds.
@@ -34,7 +32,7 @@ revision as its `base_revision`. A branch's head revision is the greater of its 
 Syncing to the latest revision reads `revisions.head` directly (the fast path). Syncing to an older revision, or a
 workspace last synced before the branch was copied, rebuilds the file list from history along the branch's parent
 chain and tells the client the list is complete, so it also removes files that aren't in it. See
-[History and revisions](internals/history.md).
+[History and revisions](History).
 
 ## Merging
 
@@ -153,5 +151,5 @@ where it stands with the engine.
 
 ## See also
 
-- [Best practices](best-practices.md#branches) for branch strategies.
-- [`vx branch`](commands.md#branch), [`vx checkout`](commands.md#checkout), [`vx merge`](commands.md#merge).
+- [Best practices](Best-Practices#branches) for branch strategies.
+- [`vx branch`](Commands#branch), [`vx checkout`](Commands#checkout), [`vx merge`](Commands#merge).
