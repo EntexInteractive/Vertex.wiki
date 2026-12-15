@@ -31,7 +31,7 @@ locking, large binaries), git's ease of use, and a stateless server that scales 
 | Page | What's in it |
 |---|---|
 | [Benchmarking](tools/benchmarking.md) | `vx-bench`: load-test a deployment the way real clients use it. |
-| [Mirroring](tools/mirroring.md) | `vx-mirror`: replay git into Vertex, or mirror Vertex to git or Perforce. |
+| [Mirroring](tools/mirroring.md) | `VertexMirror`: keep Vertex branches in step with git (a GitHub App) or Perforce, both ways, and import existing history. |
 
 ## How Vertex works
 
@@ -46,5 +46,5 @@ locking, large binaries), git's ease of use, and a stateless server that scales 
 
 ## Contributing
 
-See [CONTRIBUTING.md](../CONTRIBUTING.md) for the development setup and workflow. When a change affects users (a
+See [CONTRIBUTING.md](https://github.com/EntexInteractive/Vertex/blob/main/CONTRIBUTING.md) for the development setup and workflow. When a change affects users (a
 command, an option, a setting, a metric), update the matching page here in the same pull request.

@@ -38,7 +38,8 @@ discovered automatically.
 
 ## Tips
 
-- Write `.vxignore` before the first submit. Uploading 30 GB of `DerivedDataCache/` by accident costs time and
-  storage, and storage isn't reclaimed yet.
+- Write `.vxignore` before the first submit. Uploading 30 GB of `DerivedDataCache/` by accident costs time, and
+  the storage stays in use for as long as any revision refers to it, which is forever unless the branch or project
+  is deleted.
 - Ignore anything the build or editor can regenerate. Keep anything a teammate needs to open the project.
 - Run `vx status` after editing the file to check what would be submitted.

@@ -18,6 +18,10 @@ the workspace, and `vx branch` warns about them. Submit first if you want them o
 `vx branch experiment --blank` starts a branch with no files and no shared history (so it can't be merged with the
 others).
 
+The project's default branch (the one `vx init` made, usually `main`) is special: it can only be deleted as the
+project's last branch, and deleting it deletes the project. See
+[Deleting the default branch](commands.md#deleting-the-default-branch-and-the-project).
+
 `vx checkout` refuses while you have local changes, then downloads only the files whose content differs between the
 two branches. Switching between two branches of a 100 GB project that differ in a handful of files takes seconds.
 
@@ -110,6 +114,42 @@ Refused automatic merges are recorded as `merge.refused` project events (complet
 server-side handlers can react to a stuck chain. Clients don't show these events yet; watch `vx submit`'s output.
 
 This is the job Robomerge does for Perforce studios, built into the server.
+
+## Sharing an engine across projects
+
+A game built on a custom engine, or several games on one studio engine, keeps the engine in its own project and
+links each game to it as an **upstream**:
+
+    UE5/main  ──merge──>  UE5/release  ──upstream──>  Redzone/main
+                                       └─upstream──>  Blackout/main
+
+    vx init --upstream UE5/release      # a new game, starting with the engine's files
+    vx upstream set UE5/release         # or link an existing branch, then:
+    vx merge upstream                   # take in the engine's new revisions
+    vx merge --into upstream            # send the game's engine fixes back
+    vx upstream                         # where the game stands: "UE5/release #500, 12 behind"
+
+- **Each game holds its own copy of the engine's files**, side by side with its own in one root (`Engine/` next to
+  `RedzoneGame/`), so a sync or clone gives you everything. Only the file list is copied; the content is stored once
+  for all projects.
+- **Games take engine updates when they choose.** `vx merge upstream` takes everything the engine got since the
+  game's last merge with it, as one revision. Files changed on both sides are listed, as in any merge. Many studios
+  take engine updates on a staging branch first (`vx branch engine-staging`, which inherits the upstream), test there,
+  then `vx merge engine-staging --into main`. Main then counts as up to date with the engine too.
+- **Game teams can fix the engine.** Engine files are writable in the game by default. `vx merge --into upstream`
+  sends the game's changes to them back, and only them: the game's own files never go up. It needs the game to have
+  taken in the engine's latest first, so every difference left is the game's own change. If engine changes should
+  only ever happen in the engine project, make the link read-only: `vx upstream set UE5/release --read-only`.
+- **You always know which engine you're on.** `vx upstream` shows the engine revision the branch has taken in and how
+  many came after it. `vx upstream --json` gives build scripts the same, and `vx sync` says when the engine has new
+  revisions.
+- The upstream's revision numbers are its own project's: `UE5/release #500` and `Redzone #500` are unrelated.
+- Pulling needs read access to the engine project, sending changes up needs write access to it, and linking needs
+  manage access to the game. An engine branch can't be deleted while games take files from it.
+
+This is what Perforce stream imports (`import` for read-only, `import+` for writable) and components do, without
+mapping the engine into each game's view: each game has a real copy it can branch, and a branch made from it inherits
+where it stands with the engine.
 
 ## See also
 

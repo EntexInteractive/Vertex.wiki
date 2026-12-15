@@ -4,7 +4,7 @@ One Vertex deployment. It keeps metadata (projects, branches, revisions, locks, 
 
 ## Project
 
-A named collection of files with its own history, branches, locks, and access grants, like a git repository or a Perforce depot. Create one with `vx init` (which also creates a workspace).
+A named collection of files with its own history, branches, locks, and access grants, like a git repository or a Perforce depot. Create one with `vx init` (which also creates a workspace). A project is deleted by deleting its default branch once it's the last one left (see [`vx branch`](commands.md#deleting-the-default-branch-and-the-project)).
 
 Writes to one project (submits, merges, lock changes) are applied one transaction at a time. That keeps history linear and lock checks exact, and it means a project has a write-throughput limit. Unrelated teams belong in separate projects (see [Best practices](best-practices.md)).
 
@@ -54,6 +54,7 @@ Everything others may react to (locks, revisions, merges) is recorded as a proje
 | Branch | Branch | Stream / branch |
 | Revision `#N` | Commit | Changelist |
 | `vx submit` | `git add -A && git commit && git push` | `p4 reconcile && p4 submit` |
+| `vx fetch` | `git fetch && git log ..@{u}` | `p4 sync -n` (preview) |
 | `vx sync` | `git pull` | `p4 sync` |
 | `vx sync -r 120` | `git checkout <sha>` | `p4 sync @120` |
 | `vx revert` | `git restore` | `p4 revert` |

@@ -15,7 +15,8 @@ alice locked Content/Hero.uasset
 alice submitted #42 "Fix jump" (3 file(s)). Run 'vx sync' to get it.
 ```
 
-Without an open session, `vx status` (or `submit`, `sync`, `revert`) does the same when you run it. The lock goes
+Without an open session, `vx status` (or `submit`, `sync`, `revert`) does the same when you run it. `vx fetch` only
+brings others' locks up to date, without scanning or locking anything. The lock goes
 away when you submit the file, revert it, or change it back. Anyone else's copy of a file you hold becomes read-only
 the next time their `vx` talks to the server, and the server refuses to submit a file someone else holds:
 

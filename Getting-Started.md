@@ -1,14 +1,16 @@
 ## 1. Run a server
 
 You need [Docker](https://docs.docker.com/get-docker/). The repository's compose file starts the server with
-PostgreSQL, Redis, and an S3-compatible storage, we recommend either [SeaweedFS](https://github.com/seaweedfs/seaweedfs) or [Wasabi](https://wasabi.com/pricing)!
+PostgreSQL, Redis, and [RustFS](https://github.com/rustfs/rustfs) as S3-compatible storage. For a real deployment, any
+S3-compatible storage works; we recommend [SeaweedFS](https://github.com/seaweedfs/seaweedfs) or
+[Wasabi](https://wasabi.com/pricing).
 
 Using throwaway development credentials:
 
 ```sh
 git clone https://github.com/EntexInteractive/Vertex.git
 cd Vertex
-docker compose up -d --build          # server + PostgreSQL + Redis + SeaweedFS on http://127.0.0.1:5000
+docker compose up -d --build          # server + PostgreSQL + Redis + RustFS on http://127.0.0.1:5000
 ```
 
 For a real deployment, see [Deploying the Vertex server](server/deployment.md).
@@ -63,6 +65,7 @@ vx clone <project>   # links a folder to the project and downloads the latest fi
 Then the daily loop is:
 
 ```sh
+vx fetch             # optional: see what others submitted, without downloading anything
 vx sync              # get what others submitted
 vx                   # optional: keep a session open, so files lock as you save them (useful with large teams!)
 vx status

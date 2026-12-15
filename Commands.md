@@ -92,6 +92,18 @@ _Warning: `vx branch -d` deletes the branch on the server for everyone, together
 confirmation first unless `--force` is given. Merge anything you want to keep first. A branch that other branches were
 created from or merge into can't be deleted._
 
+### Deleting the default branch (and the project)
+
+The project's default branch, the one `vx init` created (usually `main`), can only be deleted while it's the project's
+last branch, and deleting it deletes the whole project: every revision, lock and access grant. Delete the other
+branches first; `vx branch -d main` lists them while any remain. It needs manage access, like any branch delete, and
+asks for confirmation (or `--force`). Run from the project's workspace, the workspace's `.vx/` folder is removed
+afterwards and its files stay where they are, so `vx init` can start a new project there. A branch another project
+takes its files from (see [`vx upstream`](#upstream)) can't be deleted until that project runs `vx upstream clear`.
+
+_Note: Storage isn't freed at once. Content only the deleted project used is removed by the server's garbage
+collection, normally two to three weeks later (see [Storage](internals/storage.md#garbage-collection))._
+
 ### Merge chains
 
 `--merge-to` gives a branch a merge target. Every revision submitted (or merged) onto the branch is then merged on
@@ -130,6 +142,11 @@ Stop the current branch's merge chain:
 Delete a branch without the confirmation prompt:
 
     vx branch -d feature-x -f
+
+Delete a project: remove its other branches, then its default branch:
+
+    vx branch -d feature-x
+    vx branch -d main
 
 Checkout
 ========
@@ -228,6 +245,34 @@ Use a team server by default:
 Go back to the built-in default (`http://127.0.0.1:5000`):
 
     vx config server --unset
+
+Fetch
+=====
+
+    vx fetch [--parallel] [--server] [--verbose]
+
+Shows the revisions submitted to the workspace's branch since your last sync (number, author, files and message,
+newest last) without downloading or changing any file, then brings file locks up to date: files others have locked
+become read-only, as `vx status` would make them. It never scans the workspace, so it's quick and safe to run any
+time. Run `vx sync` to get the revisions it lists.
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| parallel | | int | No | The number of parallel operations to perform. Defaults to the number of processors. |
+| server | \-s | string | No | The server address to use. |
+| verbose | \-v | bool | No | Displays verbose output. |
+
+_Note: It lists the 20 newest revisions and says how many older ones it left out. A workspace that hasn't finished a
+sync (none yet, or the last one left conflicts) gets one line with the branch's latest revision instead._
+
+_Note: Like `vx sync`, it ends with a line when the branch's upstream has revisions it hasn't taken in._
+
+#### Examples
+
+See what others submitted before syncing:
+
+    vx fetch
+    vx sync
 
 Group
 =====
@@ -329,23 +374,34 @@ logged in as. Works without logging in, so it's the first thing to run when some
 Init
 ====
 
-    vx init [--branch] [--path] [--project] [--template] [--server] [--verbose]
+    vx init [--branch] [--path] [--project] [--template] [--upstream] [--read-only] [--parallel] [--server] [--verbose]
 
 Creates a project on the server, named after the folder, with a default branch, then makes the folder its workspace
 (a `.vx/` folder at its root). Nothing is uploaded until the first `vx submit`. When it recognizes the project type it
 also writes a starter `.vxignore` (see [Ignore rules](ignore-rules.md)).
 
+With `--upstream`, the new branch takes its files from a branch of another project, such as a game built on a studio
+engine. The server copies the upstream's files onto the branch as its first revision (no content is copied, only the
+file list), and they are downloaded into the folder next to the files already there. See
+[Sharing an engine across projects](branching-and-merging.md#sharing-an-engine-across-projects).
+
 | Parameter | Short hand | Type | Required | Description |
 |---|---|---|---|---|
 | branch | \-b | string | No | The project's default branch. Defaults to `main`. |
+| parallel | | int | No | With `--upstream`: the number of parallel downloads. Defaults to the number of processors. |
 | path | | string | No | The folder to make the workspace. Defaults to the current folder. |
 | project | \-p | string | No | The project's name. Defaults to the folder's name. |
+| read-only | | bool | No | With `--upstream`: refuses submits to the upstream's files in this project, so they're only changed upstream. |
 | server | \-s | string | No | The server address to use. |
 | template | | string | No | Starter `.vxignore` to write (e.g. `unreal`), or `none`. Detected from the folder by default. |
+| upstream | | string | No | The branch to take the project's files from, as `<project>/<branch>` (e.g. `UE5/release`). A bare project name means its `main`. You need read access to it. |
 | verbose | \-v | bool | No | Displays verbose output. |
 
-_Note: The server comes first: if it can't be reached or the name is taken, nothing is created locally. To link a
-folder to a project that already exists, use `vx clone`._
+_Note: The server comes first: if it can't be reached, the name is taken or the upstream can't be read, nothing is
+created locally. To link a folder to a project that already exists, use `vx clone`._
+
+_Note: With `--upstream`, files already in the folder are never overwritten: one identical to the upstream's is kept
+without downloading it, and one that differs is reported as a conflict, the same as `vx clone`._
 
 #### Examples
 
@@ -357,6 +413,10 @@ Start a project from the current folder and submit it:
 Start a project with a different name and no ignore template:
 
     vx init -p shooter --template none
+
+Start a game on the studio engine's release branch, in a folder that holds the game's own files:
+
+    vx init --upstream UE5/release
 
 Locks
 =====
@@ -425,21 +485,25 @@ Revokes the saved login on the server and forgets it.
 Merge
 =====
 
-    vx merge <source> [--into] [--message] [--take-source] [--keep-target] [--parallel] [--server] [--verbose]
+    vx merge [source] [--into] [--message] [--take-source] [--keep-target] [--parallel] [--server] [--verbose]
 
 Merges another branch's changes into the workspace's branch (or into `--into`) as one revision. It runs entirely on
 the server, so nothing is downloaded. Every file changed on the source since the last merge between the two branches
 is taken. It works between any branches that share history: a parent and child in either direction, or siblings.
 Run `vx sync` afterwards to get the result. See [Branching and merging](branching-and-merging.md).
 
+`vx merge upstream` takes in the new revisions of the branch's upstream (a branch of another project, see
+[`vx upstream`](#upstream)), and `vx merge --into upstream` sends the branch's own changes to the upstream's files back
+to it.
+
 | Parameter | Short hand | Type | Required | Description |
 |---|---|---|---|---|
-| into | | string | No | The branch to merge into. Defaults to the workspace's branch. |
+| into | | string | No | The branch to merge into, or `upstream`. Defaults to the workspace's branch. |
 | keep-target | | bool | No | For files changed on both branches, keep the target branch's version. |
 | message | \-m | string | No | Describes the merge revision. Defaults to "Merge <source> into <target>". |
 | parallel | | int | No | The number of parallel operations to perform. Defaults to the number of processors. |
 | server | \-s | string | No | The server address to use. |
-| source | | string | Yes | The branch whose changes to take in. |
+| source | | string | No | The branch whose changes to take in: a branch of this project, `upstream`, or another project's branch as `<project>/<branch>`. Defaults to the workspace's branch when `--into` is given. |
 | take-source | | bool | No | For files changed on both branches, use the source branch's version. |
 | verbose | \-v | bool | No | Displays verbose output. |
 
@@ -451,6 +515,10 @@ _Note: Files locked on the target branch block a merge that would change them._
 _Note: If the target branch has a merge target of its own, the merge carries on down the chain, and every hop is
 printed._
 
+_Note: `vx merge --into upstream` only sends the files the upstream owns (see `vx upstream set --paths`), and only
+once the branch has taken in the upstream's latest revisions: run `vx merge upstream` first. Pulling needs read access
+to the upstream's project, and pushing needs write access to it._
+
 #### Examples
 
 Bring a feature branch into the current branch:
@@ -460,6 +528,11 @@ Bring a feature branch into the current branch:
 Merge it into `main` from anywhere in the workspace, letting the feature branch win on conflicts:
 
     vx merge feature-x --into main --take-source
+
+Take in the engine's new revisions, then send this game's engine fixes back:
+
+    vx merge upstream
+    vx merge --into upstream
 
 Passwd
 ======
@@ -471,20 +544,6 @@ stays logged in.
 
 | Parameter | Short hand | Type | Required | Description |
 |---|---|---|---|---|
-| server | \-s | string | No | The server address to use. |
-| verbose | \-v | bool | No | Displays verbose output. |
-
-Project create
-==============
-
-    vx project create <name> [--server] [--verbose]
-
-Creates an empty project on the server without making a workspace. Most people want `vx init` instead, which does
-both.
-
-| Parameter | Short hand | Type | Required | Description |
-|---|---|---|---|---|
-| name | | string | Yes | The project's name. |
 | server | \-s | string | No | The server address to use. |
 | verbose | \-v | bool | No | Displays verbose output. |
 
@@ -515,6 +574,86 @@ Throw away changes to one asset:
 Throw away every change in the current folder:
 
     vx revert .
+
+Service
+=======
+
+    vx service <command>
+
+Manages service accounts: logins for programs such as the mirror (`VertexMirror`) or a build agent. Their tokens last
+until revoked instead of expiring when idle. A service account is a user, so give it project access with
+`vx access grant`. Service commands are for server admins.
+
+Service create
+--------------
+
+    vx service create <name> [--display-name] [--label] [--server] [--verbose]
+
+Creates a service account and prints its first token. The token is shown only this once.
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| display-name | | string | No | The name shown on its revisions. Defaults to the name. |
+| label | | string | No | A label for its first token, e.g. where it runs. Defaults to `default`. |
+| name | | string | Yes | The service account's name, e.g. `vertex-mirror`. Shares one namespace with users and groups. |
+| server | \-s | string | No | The server address to use. |
+| verbose | \-v | bool | No | Displays verbose output. |
+
+#### Examples
+
+Make a login for the mirror and let it submit to `game`:
+
+    vx service create vertex-mirror
+    vx access grant vertex-mirror write --project game
+
+Service list
+------------
+
+    vx service list [--server] [--verbose]
+
+Lists every service account and its tokens (ids and labels, never the secrets).
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| server | \-s | string | No | The server address to use. |
+| verbose | \-v | bool | No | Displays verbose output. |
+
+Service token
+-------------
+
+    vx service token <name> [--label] [--server] [--verbose]
+
+Makes another token for a service account, shown only this once. Use it to rotate a token without downtime: make a new
+one, switch the program over, then revoke the old one.
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| label | | string | No | A label for the token, e.g. where it runs. Defaults to `default`. |
+| name | | string | Yes | The service account's name. |
+| server | \-s | string | No | The server address to use. |
+| verbose | \-v | bool | No | Displays verbose output. |
+
+Service revoke
+--------------
+
+    vx service revoke <name> [--token] [--server] [--verbose]
+
+Revokes one of a service account's tokens, or all of them. Programs using a revoked token fail on their next call.
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| name | | string | Yes | The service account's name. |
+| server | \-s | string | No | The server address to use. |
+| token | | guid | No | Revoke only this token (its id from `vx service list`). Without it, every token of the account is revoked. |
+| verbose | \-v | bool | No | Displays verbose output. |
+
+#### Examples
+
+Rotate the mirror's token:
+
+    vx service token vertex-mirror --label new-host
+    vx service list
+    vx service revoke vertex-mirror --token <old token id>
 
 Status
 ======
@@ -584,7 +723,7 @@ Submit a fix and merge it into `main` in one step:
 Sync
 ====
 
-    vx sync [--revision] [--parallel] [--server] [--verbose]
+    vx sync [--revision] [--clean] [--parallel] [--server] [--verbose]
 
 Gets the files changed on the branch since the last sync, or with `--revision` the files as of that revision (older
 or newer). Files that differ are downloaded, reusing any chunks the local copy already has, and files that don't
@@ -592,13 +731,20 @@ exist at the target are removed.
 
 | Parameter | Short hand | Type | Required | Description |
 |---|---|---|---|---|
+| clean | \-c | bool | No | Makes the workspace match the server exactly: deletes new files the server doesn't have and restores edited, deleted and moved files, releasing their locks. Files `.vxignore` matches are left alone. |
 | parallel | | int | No | The number of parallel operations to perform. Defaults to the number of processors. |
 | revision | \-r | string | No | The revision to sync to, e.g. `120` or `#120`. Defaults to the branch's latest. |
 | server | \-s | string | No | The server address to use. |
 | verbose | \-v | bool | No | Displays verbose output. |
 
-_Note: Local changes are never overwritten. Files changed both locally and on the server are reported as conflicts,
-with the command that resolves each one._
+_Note: Local changes are never overwritten (unless you pass `--clean`). Files changed both locally and on the server are
+reported as conflicts, with the command that resolves each one._
+
+_Warning: `--clean` discards every local change in the workspace, new files included, for good. Vertex keeps no local
+history. Run `vx status` first to see what would go._
+
+_Note: When the branch has an upstream with revisions it hasn't taken in yet, sync ends with a line saying so and
+naming `vx merge upstream`._
 
 #### Examples
 
@@ -609,6 +755,10 @@ Get the latest:
 Go back to how the branch looked at revision 120:
 
     vx sync -r 120
+
+Throw away everything done locally and match the server exactly:
+
+    vx sync --clean
 
 Unlock
 ======
@@ -630,6 +780,79 @@ This workspace's own locks are released by submitting or reverting the files.
 Release a map left locked by a machine that was reinstalled:
 
     vx unlock Content/Maps/City.umap
+
+Upstream
+========
+
+    vx upstream [--json] [--server] [--verbose]
+
+Shows where the workspace's branch takes its files from: its upstream, a branch of another project such as a studio
+engine. The branch holds its own copy of the upstream's files, takes the upstream's new revisions with
+`vx merge upstream`, and sends its own changes to them back with `vx merge --into upstream`. This shows the upstream
+revision the branch has taken in, how many came after it, and how many of the upstream's files differ between the two.
+See [Sharing an engine across projects](branching-and-merging.md#sharing-an-engine-across-projects).
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| json | | bool | No | Prints the upstream as JSON (project, branch, the revision taken in, the latest, and how far behind), for build scripts. |
+| server | \-s | string | No | The server address to use. |
+| verbose | \-v | bool | No | Displays verbose output. |
+
+#### Examples
+
+See how far behind the engine this branch is:
+
+    vx upstream
+
+Stamp a build with the engine revision it was made from:
+
+    vx upstream --json
+
+Upstream set
+------------
+
+    vx upstream set <upstream> [--read-only] [--writable] [--paths] [--server] [--verbose]
+
+Takes the workspace branch's files from another project's branch, replacing any upstream it had, or changes how. Only
+the link is stored: run `vx merge upstream` next to take the upstream's files in. Files both branches already have
+with different content are listed then for you to settle with `--take-source` or `--keep-target`. Needs manage access
+to this project and read access to the upstream's.
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| paths | | string | No | The folders and files the upstream owns, comma-separated (e.g. `Engine,Templates`), or `auto` for its top-level ones (the default). Only these are sent up by `vx merge --into upstream`, and only these are protected by `--read-only`. |
+| read-only | | bool | No | Refuses submits to the upstream's files on this branch, so they're only changed upstream. Fixes the list of the upstream's top-level folders at that moment, unless `--paths` gives one. |
+| server | \-s | string | No | The server address to use. |
+| upstream | | string | Yes | The branch to take files from, as `<project>/<branch>` (e.g. `UE5/release`). A bare project name means its `main`. |
+| verbose | \-v | bool | No | Displays verbose output. |
+| writable | | bool | No | Allows changing the upstream's files on this branch again (the default). |
+
+_Note: Branches made from this one with `vx branch` get the same upstream, as far along it as this branch was._
+
+#### Examples
+
+Follow the studio engine's release branch:
+
+    vx upstream set UE5/release
+    vx merge upstream
+
+Stop people from changing engine files in the game:
+
+    vx upstream set UE5/release --read-only
+
+Upstream clear
+--------------
+
+    vx upstream clear [--server] [--verbose]
+
+Stops the workspace's branch from taking files from its upstream. The files and their history stay; the branch just
+no longer takes in or sends changes. An upstream branch can't be deleted while branches take files from it, so this is
+also the first step before deleting one.
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| server | \-s | string | No | The server address to use. |
+| verbose | \-v | bool | No | Displays verbose output. |
 
 User
 ====
