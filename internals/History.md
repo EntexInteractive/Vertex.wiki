@@ -77,7 +77,7 @@ time goes. See [Performance](Performance#writes-serialize-per-project).
 
 ## Reading the head
 
-`GetHeadChanges` serves `vx sync`, `vx clone` and `vx checkout`:
+`GetHeadChanges` serves `vx sync`, `vx clone` and `vx switch`:
 
 - **Fast path**: syncing to the latest from a revision at or after the branch's base reads `revisions.head` for paths
   changed since the workspace's revision. This is every normal sync.

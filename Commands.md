@@ -83,7 +83,7 @@ as last submitted: the server copies the file list, so nothing is uploaded. Outs
 | server | \-s | string | No | The server address to use. |
 | verbose | \-v | bool | No | Displays verbose output. |
 
-_Note: Creating a branch doesn't switch to it. Run `vx checkout <name>` afterwards._
+_Note: Creating a branch doesn't switch to it. Run `vx switch <name>` afterwards._
 
 _Note: Unsubmitted changes stay behind in the workspace and don't go onto the new branch. `vx branch` warns when
 there are any._
@@ -125,7 +125,7 @@ List every branch of the project:
 Create a branch from the current one, then switch to it:
 
     vx branch feature-x
-    vx checkout feature-x
+    vx switch feature-x
 
 Create an empty branch:
 
@@ -147,33 +147,6 @@ Delete a project: remove its other branches, then its default branch:
 
     vx branch -d feature-x
     vx branch -d main
-
-Checkout
-========
-
-    vx checkout <branch> [--parallel] [--server] [--verbose]
-
-Switches the workspace to another branch of its project. Only files whose content differs between the two branches
-are downloaded, files the new branch doesn't have are removed, and the workspace follows the new branch from then on.
-
-| Parameter | Short hand | Type | Required | Description |
-|---|---|---|---|---|
-| branch | | string | Yes | The branch to switch the workspace to. |
-| parallel | | int | No | The number of parallel operations to perform. Defaults to the number of processors. |
-| server | \-s | string | No | The server address to use. |
-| verbose | \-v | bool | No | Displays verbose output. |
-
-_Note: Refused while there are local changes, so nothing is lost or carried between branches. Submit or revert them
-first._
-
-_Note: The workspace switches to the new branch before the files are downloaded. If the command is interrupted,
-`vx sync` finishes the job._
-
-#### Examples
-
-Switch to a feature branch:
-
-    vx checkout feature-x
 
 Clear
 =====
@@ -249,18 +222,28 @@ Go back to the built-in default (`http://127.0.0.1:5000`):
 Fetch
 =====
 
-    vx fetch [--parallel] [--server] [--verbose]
+    vx fetch [project] [--branch] [--parallel] [--server] [--verbose]
 
-Shows the revisions submitted to the workspace's branch since your last sync (number, author, files and message,
+Run outside a workspace, it first links the current folder to a project without downloading any files: like
+`vx clone`, but in place and with nothing downloaded. Use it to work on a large project (change its branches,
+upstream or access, or submit new files) without getting hundreds of thousands of files first.
+
+In a workspace, it shows the revisions submitted to the workspace's branch since your last sync (number, author, files and message,
 newest last) without downloading or changing any file, then brings file locks up to date: files others have locked
 become read-only, as `vx status` would make them. It never scans the workspace, so it's quick and safe to run any
 time. Run `vx sync` to get the revisions it lists.
 
 | Parameter | Short hand | Type | Required | Description |
 |---|---|---|---|---|
+| branch | \-b | string | No | Outside a workspace: the branch to follow. Defaults to `main`. |
 | parallel | | int | No | The number of parallel operations to perform. Defaults to the number of processors. |
+| project | | string | No | Outside a workspace: the project to link the folder to. Defaults to the folder's name. |
 | server | \-s | string | No | The server address to use. |
 | verbose | \-v | bool | No | Displays verbose output. |
+
+_Note: A linked folder has no files yet, and nothing counts as deleted. New files can be submitted as usual. To change
+a file the server already has, run `vx sync` first: a submit of a file you never downloaded is refused as out of date,
+so nothing is overwritten. `vx sync` downloads the whole branch when you want the files._
 
 _Note: It lists the 20 newest revisions and says how many older ones it left out. A workspace that hasn't finished a
 sync (none yet, or the last one left conflicts) gets one line with the branch's latest revision instead._
@@ -273,6 +256,16 @@ See what others submitted before syncing:
 
     vx fetch
     vx sync
+
+Link a new folder to the `UE5` project without downloading its files:
+
+    mkdir UE5
+    cd UE5
+    vx fetch
+
+Link the current folder to the `release` branch of `UE5`:
+
+    vx fetch UE5 -b release
 
 Group
 =====
@@ -719,6 +712,33 @@ Submit one folder:
 Submit a fix and merge it into `main` in one step:
 
     vx submit -m "Fix jump" --merge-to main
+
+Switch
+======
+
+    vx switch <branch> [--parallel] [--server] [--verbose]
+
+Switches the workspace to another branch of its project. Only files whose content differs between the two branches
+are downloaded, files the new branch doesn't have are removed, and the workspace follows the new branch from then on.
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| branch | | string | Yes | The branch to switch the workspace to. |
+| parallel | | int | No | The number of parallel operations to perform. Defaults to the number of processors. |
+| server | \-s | string | No | The server address to use. |
+| verbose | \-v | bool | No | Displays verbose output. |
+
+_Note: Refused while there are local changes, so nothing is lost or carried between branches. Submit or revert them
+first._
+
+_Note: The workspace switches to the new branch before the files are downloaded. If the command is interrupted,
+`vx sync` finishes the job._
+
+#### Examples
+
+Switch to a feature branch:
+
+    vx switch feature-x
 
 Sync
 ====

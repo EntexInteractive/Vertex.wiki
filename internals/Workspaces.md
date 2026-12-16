@@ -1,6 +1,6 @@
 A workspace is any folder with a `.vx/` directory at its root. It holds your files and just enough metadata to know
 what changed, never history. This page covers what's in `.vx/`, how `vx status` stays fast on 100,000+ files, and how
-sync, checkout and the per-user files work.
+sync, switch and the per-user files work.
 
 ## What's in `.vx/`
 
@@ -57,7 +57,7 @@ name differs only in case keeps the index's spelling, so it doesn't appear as a 
 
 ## Syncing
 
-`vx sync` and `vx checkout` share one routine (`WorkspaceSync`):
+`vx sync` and `vx switch` share one routine (`WorkspaceSync`):
 
 1. Scan, so local changes are known and protected.
 2. Ask the server for the head changes since the synced revision (`GetHeadChanges`), paged 10,000 files at a time. A
@@ -75,7 +75,7 @@ and the discarded files' locks are released.
 `vx fetch` skips all of this. It doesn't scan or download: it asks for the revisions after the synced revision
 (`GetRevisions`) and runs only the lock step's event catch-up, so it's cheap enough to run any time.
 
-`vx checkout` first refuses if anything is changed, then drops the old branch's lock mirror and the read-only flags it
+`vx switch` first refuses if anything is changed, then drops the old branch's lock mirror and the read-only flags it
 set (`WorkspaceLocks.ForgetBranch`), switches `.vx/config` to the new branch with the synced revision reset to 0, and
 then syncs. If it's interrupted, the workspace is already on the new branch and `vx sync` finishes the job.
 

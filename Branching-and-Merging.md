@@ -7,7 +7,7 @@ downloaded to branch or merge. You sync afterwards to get the result.
 vx branch                 # the current branch, and where it merges to
 vx branch list            # every branch of the project
 vx branch feature-x       # a new branch with the current branch's files as last submitted
-vx checkout feature-x     # switch this workspace to it
+vx switch feature-x       # switch this workspace to it
 vx branch -d feature-x    # delete it (asks first)
 ```
 
@@ -20,7 +20,7 @@ The project's default branch (the one `vx init` made, usually `main`) is special
 project's last branch, and deleting it deletes the project. See
 [Deleting the default branch](Commands#deleting-the-default-branch-and-the-project).
 
-`vx checkout` refuses while you have local changes, then downloads only the files whose content differs between the
+`vx switch` refuses while you have local changes, then downloads only the files whose content differs between the
 two branches. Switching between two branches of a 100 GB project that differ in a handful of files takes seconds.
 
 ### How branching works inside
@@ -152,4 +152,4 @@ where it stands with the engine.
 ## See also
 
 - [Best practices](Best-Practices#branches) for branch strategies.
-- [`vx branch`](Commands#branch), [`vx checkout`](Commands#checkout), [`vx merge`](Commands#merge).
+- [`vx branch`](Commands#branch), [`vx switch`](Commands#switch), [`vx merge`](Commands#merge).

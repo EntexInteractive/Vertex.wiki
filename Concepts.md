@@ -20,7 +20,7 @@ There is no local history. You can't commit offline or diff against old revision
 
 ## Branch
 
-A named line of history inside a project. A new branch starts as a server-side copy of its parent's files, so creating one costs no uploads. Each workspace follows one branch. `vx checkout` switches it, downloading only the files that differ. A branch can have a **merge target**: every revision on it is then automatically merged into that branch. See [Branching and merging](Branching-and-Merging).
+A named line of history inside a project. A new branch starts as a server-side copy of its parent's files, so creating one costs no uploads. Each workspace follows one branch. `vx switch` moves it to another branch, downloading only the files that differ. A branch can have a **merge target**: every revision on it is then automatically merged into that branch. See [Branching and merging](Branching-and-Merging).
 
 ## Revision
 
@@ -58,7 +58,7 @@ Everything others may react to (locks, revisions, merges) is recorded as a proje
 | `vx sync` | `git pull` | `p4 sync` |
 | `vx sync -r 120` | `git checkout <sha>` | `p4 sync @120` |
 | `vx revert` | `git restore` | `p4 revert` |
-| `vx checkout` | `git switch` | `p4 switch` |
+| `vx switch` | `git switch` | `p4 switch` |
 | `vx merge` | `git merge` (file level only) | `p4 integrate && p4 resolve && p4 submit` |
 | Automatic lock on change | (Git LFS locks, by hand) | `p4 edit` with `+l` file type |
 | `.vxignore` | `.gitignore` | `.p4ignore` |

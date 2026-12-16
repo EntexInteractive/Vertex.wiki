@@ -10,7 +10,7 @@ locking, large binaries), git's ease of use, and a stateless server that scales 
 | [Concepts](Concepts) | Projects, workspaces, branches, revisions, and locks, with a git and Perforce comparison. |
 | [Command reference](Commands) | Every `vx` command and option. |
 | [File locking](Locking) | How files lock automatically when you change them, and how others see it. |
-| [Branching and merging](Branching-and-Merging) | Branches, `vx checkout`, `vx merge`, conflicts and merge chains. |
+| [Branching and merging](Branching-and-Merging) | Branches, `vx switch`, `vx merge`, conflicts and merge chains. |
 | [Ignore rules](Ignore-Rules) | `.vxignore` syntax and templates. |
 | [Users and permissions](Permissions) | Access levels, groups, visibility and logins. |
 | [Best practices](Best-Practices) | How to set up projects, branches, access and a server. |
