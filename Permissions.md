@@ -27,7 +27,11 @@ vx access                                        # check the result
 vx user disable bob                              # someone leaves: blocks logins, ends sessions
 ```
 
-See the [command reference](Commands#access) for every option.
+See the [command reference](Commands#access) for every option. The [desktop app and web UI](Desktop-App#users) do the
+same in their **Users** section, which shows only to server admins and people with `manage` access to the project.
+People with `manage` access see the groups there read-only, so they know whom a grant reaches; only server admins
+change groups, users and service accounts. Each grant records when it was given or last changed and by whom, shown in
+the Access tab.
 
 ## The first admin
 
@@ -59,7 +63,10 @@ disabled, throttled) shows login activity.
 
 Every endpoint requires a logged-in user unless it explicitly opts out (`[AllowAnonymous]`, used by login and server
 info). Project operations call `AccessService.CheckAsync(user, project, level)`. Access levels are cached; anything
-that changes grants, group membership or admin flags invalidates the cache. Reads that make a security decision, such
+that changes grants, group membership or admin flags invalidates the cache. The list of a project's grants (`vx
+access`, the Access tab) isn't cached: it carries last logins, which change all the time, and is read only by people
+managing access. `projects.access` keeps `granted_at` and `granted_by` for each grant; re-granting the same level keeps
+the original date. Reads that make a security decision, such
 as password hashes, are never cached.
 
 ### Users are never deleted

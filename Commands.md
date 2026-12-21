@@ -62,6 +62,137 @@ groups.
 | server | \-s | string | No | The server address to use. |
 | verbose | \-v | bool | No | Displays verbose output. |
 
+Agent
+=====
+
+    vx agent <command>
+
+Manages build agents: machines running `VertexAgent` that stay connected to the server and take jobs from it. Agents
+are shared by every project, so agent commands are for server admins. Plain `vx agent` (or `vx agents`) lists them.
+See [Build agents](Build-Agents).
+
+Agent add
+---------
+
+    vx agent add <name> [--label] [--server] [--verbose]
+
+Adds a build agent and prints the one line to run on its machine, `VertexAgent --server <server> --token <token>`. The
+token is shown only this once. Running that line enrolls the machine: the agent checks the token with the server, saves
+both, and connects.
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| label | \-l | string | No | Labels jobs can ask this agent for, e.g. `ue5` or `gpu`. Repeat it or separate them with commas. The agent adds its OS and CPU type itself. |
+| name | | string | Yes | The agent's name, e.g. `build-01`. One per machine. |
+| server | \-s | string | No | The server address to use. |
+| verbose | \-v | bool | No | Displays verbose output. |
+
+#### Examples
+
+Add a Windows build machine with Unreal Engine installed:
+
+    vx agent add build-01 --label ue5
+
+Agent list
+----------
+
+    vx agent list [--server] [--verbose]
+    vx agents
+
+Lists every agent: online (connected and waiting), busy (working on a job), offline or disabled, its machine, labels,
+version, when it was last seen and the job it's working on.
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| server | \-s | string | No | The server address to use. |
+| verbose | \-v | bool | No | Displays verbose output. |
+
+Agent label
+-----------
+
+    vx agent label <name> [labels] [--remove] [--server] [--verbose]
+
+Adds labels to an agent, or takes them away with `--remove`. Without labels it shows the agent's labels. A job runs only
+on an agent that has every label it asks for. Labels are lowercase letters, digits, `.`, `-`, `_` and `:`; labels
+starting with `agent:` are kept for the label each agent has by name (`agent:build-01`).
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| labels | | string | No | The labels to add or remove. |
+| name | | string | Yes | The agent's name. |
+| remove | \-r | bool | No | Take the labels away instead of adding them. |
+| server | \-s | string | No | The server address to use. |
+| verbose | \-v | bool | No | Displays verbose output. |
+
+#### Examples
+
+    vx agent label build-01 ue5 gpu
+    vx agent label build-01 gpu --remove
+
+Agent disable
+-------------
+
+    vx agent disable <name> [--server] [--verbose]
+    vx agent enable <name> [--server] [--verbose]
+
+`disable` stops an agent from taking new jobs, e.g. before maintenance. It stays connected and finishes the job it has.
+`enable` lets it take jobs again.
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| name | | string | Yes | The agent's name. |
+| server | \-s | string | No | The server address to use. |
+| verbose | \-v | bool | No | Displays verbose output. |
+
+Agent token
+-----------
+
+    vx agent token <name> [--server] [--verbose]
+
+Gives an agent a new token and prints the line to start it with. The old token stops working at once, and a running
+agent disconnects and says why. Use it when a token may have leaked, or to move the agent to another machine.
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| name | | string | Yes | The agent's name. |
+| server | \-s | string | No | The server address to use. |
+| verbose | \-v | bool | No | Displays verbose output. |
+
+Agent remove
+------------
+
+    vx agent remove <name> [--server] [--verbose]
+
+Removes an agent. Its token stops working, it disconnects, and the job it was working on goes back in the queue for
+another agent.
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| name | | string | Yes | The agent's name. |
+| server | \-s | string | No | The server address to use. |
+| verbose | \-v | bool | No | Displays verbose output. |
+
+Agent test
+----------
+
+    vx agent test [name] [--project] [--server] [--verbose]
+
+Sends a test job and waits up to 30 seconds for an agent to report it back, which checks the whole path: the job is
+queued (`job.created` in the project's events), handed to a connected agent, and reported finished. Without a name any
+connected, enabled agent takes it. It fails at once, saying why, when no agent could take it.
+
+| Parameter | Short hand | Type | Required | Description |
+|---|---|---|---|---|
+| name | | string | No | Send the test job to this agent only. |
+| project | \-p | string | No | The project the test job is recorded in. Defaults to the current workspace's project. |
+| server | \-s | string | No | The server address to use. |
+| verbose | \-v | bool | No | Displays verbose output. |
+
+#### Examples
+
+    vx agent test
+    vx agent test build-01 --project game
+
 Branch
 ======
 
@@ -371,7 +502,8 @@ Init
 
 Creates a project on the server, named after the folder, with a default branch, then makes the folder its workspace
 (a `.vx/` folder at its root). Nothing is uploaded until the first `vx submit`. When it recognizes the project type it
-also writes a starter `.vxignore` (see [Ignore rules](Ignore-Rules)).
+also writes a starter `.vxignore`, unless the folder already has a `.gitignore`, which Vertex then uses instead (see
+[Ignore rules](Ignore-Rules)).
 
 With `--upstream`, the new branch takes its files from a branch of another project, such as a game built on a studio
 engine. The server copies the upstream's files onto the branch as its first revision (no content is copied, only the
@@ -386,7 +518,7 @@ file list), and they are downloaded into the folder next to the files already th
 | project | \-p | string | No | The project's name. Defaults to the folder's name. |
 | read-only | | bool | No | With `--upstream`: refuses submits to the upstream's files in this project, so they're only changed upstream. |
 | server | \-s | string | No | The server address to use. |
-| template | | string | No | Starter `.vxignore` to write (e.g. `unreal`), or `none`. Detected from the folder by default. |
+| template | | string | No | Starter `.vxignore` to write (e.g. `unreal`), or `none`. Detected from the folder by default; none is detected when the folder has a `.gitignore`. |
 | upstream | | string | No | The branch to take the project's files from, as `<project>/<branch>` (e.g. `UE5/release`). A bare project name means its `main`. You need read access to it. |
 | verbose | \-v | bool | No | Displays verbose output. |
 

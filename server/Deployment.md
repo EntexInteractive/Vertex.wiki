@@ -16,15 +16,15 @@ Server images for `linux/amd64` and `linux/arm64` are published to the GitHub Co
 |---------------------|---------------------------------------------------------|
 | `stable`            | The latest release. Use this for real deployments.      |
 | `1.2.0`             | A specific release.                                     |
-| `latest`            | The latest build of `main`. May be unstable.            |
+| `latest`            | The latest build of `main`. May be unstable. Reports the last release plus commits since, e.g. `0.3.1+main.5`. |
 
 ```sh
 docker pull ghcr.io/entexinteractive/vertex-server:stable
 ```
 
 Configure it with the environment variables in [Configuration](Configuration). The repository's
-`docker-compose.yml` is a complete working example (server, PostgreSQL, Redis, RustFS and a bucket-creating init
-container) with development credentials. To change them, copy `.env.example` to `.env`.
+`docker-compose.yml` is a complete working example (server, PostgreSQL, Redis and SeaweedFS, which creates the bucket)
+with development credentials. To change them, copy `.env.example` to `.env`.
 
 ## Without Docker
 
@@ -38,7 +38,7 @@ PostgreSQL and S3-compatible storage; Redis is optional.
 To work on the server, start only the dependencies:
 
 ```sh
-docker compose up -d postgres redis rustfs rustfs-init
+docker compose up -d postgres redis seaweedfs
 ```
 
 Then set the variables in `Vertex.Server/Properties/launchSettings.json` (git-ignored) or with `dotnet user-secrets`.
@@ -68,6 +68,7 @@ port.
 
 Also set `VX_TRUSTED_PROXIES` to the proxy's address, unless it runs on the same machine (loopback is trusted). The
 server limits failed logins per client address, and without it every client behind the proxy shares one address.
+To check, run `vx info` from a client: `Client address` should show that client's public address, not the proxy's.
 
 Clients always use gRPC-Web, which survives proxies that strip HTTP/2 trailers (Cloudflare Tunnel does). The server
 accepts both gRPC-Web and native gRPC.

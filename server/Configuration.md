@@ -31,7 +31,7 @@ When `VX_S3_ACCESS_KEY` and `VX_S3_SECRET_KEY` are unset, the AWS SDK default cr
 (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`, EKS IRSA or pod identity, instance profile). In Kubernetes, prefer
 workload identity, or load the keys from a Secret. Never commit keys to a compose file or image.
 
-The server doesn't create the bucket, so create it first (the compose stack's `rustfs-init` does). The server reads,
+The server doesn't create the bucket, so create it first (the compose stack's `seaweedfs` service does at startup). The server reads,
 writes and deletes objects (`s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, the last used by garbage collection
 through batched `DeleteObjects` calls); it never lists them. Chunks are
 stored under `chunks/` (sharded by hash prefix) and older manifests under `manifests/`; see

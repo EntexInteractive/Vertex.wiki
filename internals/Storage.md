@@ -83,6 +83,16 @@ The server checks every received chunk's hash before storing it, and limits how 
 once across all transfers ([transfer slots](Performance#transfer-slots-and-memory)), so a burst of
 uploads slows down rather than exhausting memory.
 
+### Retries
+
+Every transfer call is safe to repeat (content is addressed by its hash), so `FilesInterface` retries the ones that
+fail for a passing reason: the connection dropped, or the server answered `Unavailable` or `ResourceExhausted` (busy,
+at transfer capacity, restarting). It tries each call up to 6 times, waiting 1, 2, 4, 8 and 16 seconds with jitter
+between tries, about 30 seconds in all, then reports the last error. A broken download stream is retried for only the
+chunks that hadn't arrived. A server error, a refusal or corrupt data is never retried. A submit or sync survives the
+server restarting midway; the progress bar just pauses. `vx-bench` turns retries off (`MaxAttempts = 1`) so it reports
+every failed call.
+
 ## Downloading
 
 `FilesInterface.DownloadAsync`:
@@ -92,8 +102,13 @@ uploads slows down rather than exhausting memory.
    locally. Pulling a new version of a large asset only transfers the changed chunks.
 3. The remaining chunks stream from `DownloadChunks` (at most 1,024 chunks or 64 MB per stream), each decompressed and
    verified.
-4. The file is written to a temporary file and moved into place only after every chunk has been verified, so an
-   interrupted sync never leaves a half-written file under the real name.
+4. The file is written to a temporary file (`<name>.vxtmp`, next to it) and moved into place only after every chunk
+   has been verified, so an interrupted sync never leaves a half-written file under the real name.
+
+An interrupted download keeps its `.vxtmp`. The next download of that file (running `vx sync` or `vx clone` again)
+checks each chunk it needs at its offset in the temporary file and keeps the ones whose bytes hash to the chunk id,
+then downloads the rest, so a sync stopped halfway through a 5 GB asset resumes instead of starting over. Workspaces
+never treat a `.vxtmp` file as part of the workspace, whatever the ignore rules say.
 
 ## Garbage collection
 
@@ -109,7 +124,9 @@ With the defaults, content is deleted two to three weeks after the last revision
    project, all history, merges and upstream copies. The live file ids go into an unlogged scratch table
    (`files.gc_live_files`), then each live manifest is read and its chunk ids are binary-`COPY`d into
    `files.gc_live_chunks`. Manifests that only exist in S3 (written before the content index) are read from there and
-   never deleted. If any live manifest can't be read, the run stops before deleting anything. Memory use stays flat
+   never deleted. If any live manifest can't be read, the run stops before deleting anything. A live id that isn't a
+   SHA-256 content id (such as a checksum from before content-addressed storage) can't have a manifest, so it's
+   counted in a warning and skipped, like a manifest that's missing everywhere. Memory use stays flat
    however large the repository: about 5 s for 500,000 live files and 1,000,000 chunk references.
 2. **Rescue.** Condemned content that became live again (a server-side merge or branch reused an old file) is
    restored.
@@ -139,6 +156,38 @@ Each run is recorded in `files.gc_runs` (counts, raw bytes freed, error) and log
 - Content any revision still refers to. Deleting files in a new revision keeps them in history; only deleting the
   branch or project frees their content.
 
+## Verifying
+
+`VertexServer verify` checks that every file a revision refers to can still be downloaded. Run it next to a running
+server, with the same `VX_*` settings (in Docker: `docker exec vertex-server dotnet VertexServer.dll verify`). It
+compares three things: what revisions need (the live set, computed exactly as garbage collection's mark phase), what
+the content index says is stored, and what the bucket really holds (one listing, 1,000 objects per S3 call). It runs
+under garbage collection's lock, so the two never overlap; if a collection is running, it says so and exits.
+
+| Option | What it adds |
+|---|---|
+| (none) | Index and bucket checks. Changes nothing. About 4 s for 105,000 live files and 11,000 objects. |
+| `--deep` | Downloads every live chunk and checks it decompresses to bytes matching its id (about 340 MB/s on the local stack: 6.1 GB in 18 s). |
+| `--repair` | Fixes what it can without the original files (below). |
+
+It exits 0 when every live file is intact, 1 when it found problems, and 2 when it couldn't run. Problems:
+
+- A live chunk with no object in the bucket, or (`--deep`) whose object fails its hash: files using it can't be downloaded.
+- A live chunk marked `deleting`: garbage collection would remove content in use.
+- A live file with no manifest anywhere.
+- A chunk in the index whose object is gone: an upload of that content would be skipped.
+
+For each problem it lists the affected files: one line per branch head with how many it has and a few of their paths,
+and how many revisions refer to them in history. It also reports, without counting them as problems, condemned
+content that is in use again (the next collection restores it), live chunks in the bucket but not in the index (stored
+before the index existed), and objects nothing refers to (garbage collection never removes those).
+
+`--repair` deletes the index rows of missing and corrupt chunks and the manifests of the files using them, and indexes
+live chunks found in the bucket but not in the index (after checking their hash). It never deletes objects. Content
+that is really gone stays gone, but the next time anyone submits the same bytes, under any path, the upload stores
+them again and every file using them downloads again. Restart the server first (or wait 10 minutes): running
+instances remember for that long that the content was stored, and would skip the upload.
+
 ## Metrics
 
 `vertex_transfer_chunks_total` and `vertex_transfer_files_total` by `result` (`new` or `deduplicated`) show how much
@@ -146,10 +195,8 @@ content clients didn't have to send. `vertex_storage_duration_seconds` shows S3 
 `vertex_storage_cache_total` how often the in-memory cache answered an existence check. `vertex_gc_*` covers garbage
 collection. See [Monitoring](Monitoring).
 
-## Not built yet
-
-- **Resumable transfers across runs** beyond what dedup gives: re-running `vx submit` skips chunks that already
-  arrived, which in practice resumes an interrupted upload.
+Uploads resume the same way without any temporary state: re-running `vx submit` asks the server which chunks it is
+missing and skips the ones that already arrived.
 
 ## Code
 

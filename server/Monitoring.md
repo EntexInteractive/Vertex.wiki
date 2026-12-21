@@ -8,6 +8,38 @@ scrape_configs:
       - targets: ["vertex-server:9464"]  # every server instance
 ```
 
+## Health check
+
+`GET /healthz` on the server's main port answers without logging in, for container health checks and load balancers:
+
+| Answer | Status | Meaning |
+|--------|--------|---------|
+| `Healthy` | 200 | PostgreSQL and Redis both answer. |
+| `Degraded` | 200 | Redis doesn't answer. The server keeps working without its cache, only slower. |
+| `Unhealthy` | 503 | PostgreSQL doesn't answer: the server can't serve anything. |
+
+Each request costs one `SELECT 1` and one Redis `PING`, and answers within 3 s. S3 isn't checked.
+
+The Docker image runs it as its `HEALTHCHECK` (curl, every 30 s after a 60 s start period), so `docker ps` shows the
+server as healthy or unhealthy and Compose can wait for it with `condition: service_healthy`. The check asks the
+server on its own port (`VX_HTTP_PORT`) over whatever that port speaks (HTTP/2 without TLS, HTTPS when `VX_TLS_CERT`
+is set). The image includes curl, so you can ask by hand too:
+
+```sh
+docker exec vertex-server curl -s --http2-prior-knowledge http://127.0.0.1:5000/healthz   # prints "Healthy"
+docker exec vertex-server dotnet VertexServer.dll health    # same check; prints e.g. "200 Healthy", exits 1 when unhealthy
+```
+
+With TLS, use `curl -sk https://127.0.0.1:<port>/healthz`.
+
+The health check doesn't look at stored content. `VertexServer verify` does: it checks that every file a revision
+refers to is in the bucket (and with `--deep`, that it matches its hash), and exits 1 when something is missing. Run
+it after restoring or moving storage, and from time to time (see [Storage](Storage#verifying)):
+
+```sh
+docker exec vertex-server dotnet VertexServer.dll verify    # add --deep to re-hash every chunk
+```
+
 ## Vertex's metrics
 
 Besides the standard ASP.NET Core (request durations per endpoint and gRPC method, Kestrel connections), .NET runtime
@@ -36,6 +68,10 @@ and Npgsql (query durations, pool usage) metrics, the server reports its own. Du
 | `vertex_gc_chunks_deleted_total`, `vertex_gc_manifests_deleted_total`, `vertex_gc_freed_bytes_total` | Content garbage collection removed, and its size before compression (S3 frees the smaller compressed size). |
 | `vertex_redis_connected`, `vertex_redis_errors_total` | Without Redis, cross-instance push falls back to 30 s checks. |
 | `vertex_auth_logins_total` (by `outcome`: success, failed, disabled, throttled) | Login activity and brute-force attempts. |
+| `vertex_agents_connected` | [Build agents](Build-Agents) connected to this instance. Sum across instances for the whole pool. |
+| `vertex_jobs_created_total` (by `kind`), `vertex_jobs_completed_total` (by `kind`, `result`: succeeded, failed) | Jobs queued for build agents, and how they ended. |
+| `vertex_jobs_queue_wait_seconds` | Time from a job being queued to an agent getting it. Climbing means too few agents, or none with the labels jobs ask for. |
+| `vertex_jobs_requeued_total` | Jobs put back in the queue because their agent went away mid-job. A steady rate means agents are crashing or losing their connection. |
 
 ## Suggested alerts
 
@@ -52,6 +88,7 @@ These are starting points; tune the thresholds to your own baseline after a week
 | Transfers starved | `vertex_transfer_budget_wait_seconds` p95 above 5 s | Instances are at their memory-based transfer limit. Add instances or memory. |
 | Brute force | `vertex_auth_logins_total{outcome="throttled"}` rising | Someone is guessing passwords. Check `VX_TRUSTED_PROXIES` if it's everyone. |
 | Garbage collection failing | `increase(vertex_gc_runs_total{result="failed"}[1d]) > 0` | A run couldn't read a manifest or reach S3, so nothing was deleted. The log names the cause. |
+| Build agents missing | `sum(vertex_agents_connected) == 0` for 10 min, where agents are expected | Agents can't reach the server: check their logs (they name the cause). |
 | Stuck merge chains | `vertex_merges_total{result=~"conflicts\|locked"}` rising | Automatic merges are being refused. Resolve them with `vx merge`. |
 
 ## Beyond Vertex's own metrics

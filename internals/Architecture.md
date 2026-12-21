@@ -4,7 +4,7 @@ so any instance can serve any request and you scale by adding instances.
 ```text
  vx / GUI / VertexMirror / vx-bench                   ┌──────────────┐
  ┌───────────────────────────┐   gRPC-Web + REST      │ Vertex server │ × N (stateless)
- │ Vertex.Core.Client         │ ──────────────────────▶│  ASP.NET Core │
+ │ Vertex.Workspaces          │ ──────────────────────▶│  ASP.NET Core │
  │  .vx/ config + SQLite index│ ◀── event stream ──────│               │
  │  scanner, locks, ignore    │                        └──┬─────┬────┬─┘
  │ Vertex.Core                │                           │     │    │
@@ -23,7 +23,7 @@ so any instance can serve any request and you scale by adding instances.
 | `Vertex.Server`      | ASP.NET Core server. REST controllers + gRPC services, PostgreSQL, Redis, S3 chunk store. |
 | `Vertex.Cli`         | The `vx` client (Spectre.Console.Cli).                                                    |
 | `Vertex.Core`        | Shared by all executables: models, client interfaces, chunking (FastCDC) and zstd codec.  |
-| `Vertex.Core.Client` | Client-side workspaces: `.vx/` config, SQLite index, scanner, `.vxignore` rules.          |
+| `Vertex.Workspaces`  | Client-side workspaces: `.vx/` config, SQLite index, scanner, `.vxignore` rules.          |
 | `Vertex.Agent`       | Background device agent (Windows Service / systemd), planned as the CI build agent.        |
 | `Vertex.Web`         | React + TypeScript + Vite UI, served by the server and embedded in the GUI.               |
 | `Vertex.Gui`         | Photino desktop host for the web UI.                                                      |

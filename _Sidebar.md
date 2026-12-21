@@ -5,6 +5,7 @@
 - [Getting started](Getting-Started)
 - [Concepts](Concepts)
 - [Command reference](Commands)
+- [Desktop app](Desktop-App)
 - [File locking](Locking)
 - [Branching and merging](Branching-and-Merging)
 - [Ignore rules](Ignore-Rules)
@@ -17,6 +18,7 @@
 - [Configuration](Configuration)
 - [Monitoring](Monitoring)
 - [Performance tuning](Performance)
+- [Build agents](Build-Agents)
 
 **Tools**
 

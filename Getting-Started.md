@@ -1,7 +1,7 @@
 ## 1. Run a server
 
 You need [Docker](https://docs.docker.com/get-docker/). The repository's compose file starts the server with
-PostgreSQL, Redis, and [RustFS](https://github.com/rustfs/rustfs) as S3-compatible storage. For a real deployment, any
+PostgreSQL, Redis, and [SeaweedFS](https://github.com/seaweedfs/seaweedfs) as S3-compatible storage. For a real deployment, any
 S3-compatible storage works; we recommend [SeaweedFS](https://github.com/seaweedfs/seaweedfs) or
 [Wasabi](https://wasabi.com/pricing).
 
@@ -10,7 +10,7 @@ Using throwaway development credentials:
 ```sh
 git clone https://github.com/EntexInteractive/Vertex.git
 cd Vertex
-docker compose up -d --build          # server + PostgreSQL + Redis + RustFS on http://127.0.0.1:5000
+docker compose up -d --build          # server + PostgreSQL + Redis + SeaweedFS on http://127.0.0.1:5000
 ```
 
 For a real deployment, see [Deploying the Vertex server](Deployment).

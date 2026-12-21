@@ -1,6 +1,7 @@
-Every change that other parts of Vertex may react to (locks, revisions, merges, and later builds) is recorded as a
+Every change that other parts of Vertex may react to (locks, revisions, merges, build agents' jobs) is recorded as a
 **project event**. Clients get events pushed over a stream, and server-side features react to them through event
 handlers. There is one mechanism for all of this. Vertex has no per-feature polling and no other journals.
+Changes that belong to no project, such as build agents connecting, are [server events](#server-events).
 
 ## Event types
 
@@ -11,6 +12,10 @@ handlers. There is one mechanism for all of this. Vertex has no per-feature poll
 | `revision.created` | A revision was submitted to a branch. |
 | `merge.completed` | Another branch was merged into this one (by hand or by a merge chain). |
 | `merge.refused` | A merge into this branch was refused because files changed on both. Automatic merges are flagged, since a refused one means the chain is stuck. |
+| `job.created` | A job was queued for a [build agent](Build-Agents). This wakes every server instance's job dispatcher. |
+| `job.assigned` | A build agent was given a job. The event's host is the agent's name. |
+| `job.requeued` | A job went back in the queue because its agent went away first, with the reason. |
+| `job.completed` | A build agent finished a job: `succeeded` or `failed`, with its message. |
 
 Names are `area.what`. Each event has a JSON payload. One operation is one event: locking 10,000 files is one event
 listing them.
@@ -54,6 +59,25 @@ On the client, `WorkspaceMonitor` keeps a stream open for the interactive sessio
 `.vx/index`, and reconnects with back-off. One-off commands use `GetLockEvents` instead. Its no-change path is
 answered from Redis (the latest sequence number is cached under `events:seq:{project}`) without touching PostgreSQL.
 
+## Server events
+
+Some live state belongs to the whole server rather than a project: today, [build agents](Build-Agents). Changes to
+it are **server events**, sent to every server instance and on to server admins who follow them. They describe what
+is true now rather than history, so they aren't recorded and have no seq. A client loads the state first (the stream
+starts with `Resync`), then applies events as they come, and after reconnecting it gets `Resync` again and reloads.
+
+| Type | When |
+|---|---|
+| `agent.added`, `agent.updated`, `agent.removed` | An admin added an agent, changed it (labels, turned off or on, new token) or removed it. |
+| `agent.connected` | An agent connected and is waiting for jobs (or still working on one after reconnecting). |
+| `agent.disconnected` | An agent disconnected, or stopped responding (its server instance went away). |
+| `agent.busy`, `agent.idle` | An agent took a job, or finished it. |
+
+Each carries the agent's name and status afterwards (`online`, `busy`, `offline`, `disabled`). Clients follow them
+with `EventFeed.SubscribeServer` (server admins only); the Agents page in the desktop app and the browser follows
+`/api/agents/events` and reloads its list on each. Between instances they travel on one Redis channel
+(`server:events`).
+
 ## Server-side handlers
 
 Server features that react to events implement `IEventHandler` and are registered in DI. `EventDispatcher` runs them:
@@ -65,7 +89,9 @@ Server features that react to events implement `IEventHandler` and are registere
   time runs a handler for a project.
 - `vertex_events_handler_lag` shows how far behind each handler is.
 
-`LoggingEventHandler` (Development only) is the example. Build triggers, notifications and plugins will be handlers.
+`MergeChainRetryHandler` (`merge-chain-retry`) is the first real one: on `lock.released` it re-runs the merge-chain
+hops that were stopped by locks on that branch (recorded in `branches.blocked_merges`). `LoggingEventHandler`
+(Development only) logs every event. Build triggers, notifications and plugins will be handlers too.
 
 ## Adding an event (contributors)
 
@@ -85,4 +111,4 @@ Server features that react to events implement `IEventHandler` and are registere
 - `Vertex.Server/Events/EventStore.cs`, `ProjectEvent.cs`, `NotificationService.cs`, `EventFeedService.cs`,
   `EventDispatcher.cs`, `EventPruner.cs`
 - `Vertex.Server/Protos/Events.proto`
-- `Vertex.Core/Net/Interfaces/EventsInterface.cs`, `Vertex.Core.Client/Workspaces/WorkspaceMonitor.cs`
+- `Vertex.Core/Net/Interfaces/EventsInterface.cs`, `Vertex.Workspaces/WorkspaceMonitor.cs`

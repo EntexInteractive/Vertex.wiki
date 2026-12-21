@@ -116,6 +116,17 @@ The image includes git and OpenSSH (for [signed commits](#signed-commits)). The 
 proprietary, so it isn't in the image: build with `--build-arg P4=1` (installs it from Perforce's package repository),
 or mount a `p4` binary at `/usr/local/bin/p4`.
 
+Both images have a health check, so `docker ps` shows the mirror as healthy or unhealthy. The mirror is unhealthy
+until `config.yml` is filled in and valid, while it can't write to its root folder, and when it stops responding. A
+broken edit to a running mirror's `config.yml` leaves it healthy, since the mirrors keep going. To see why:
+
+```sh
+docker exec vertex-mirror dotnet VertexMirror.dll health    # e.g. "Running 1 mirror(s): MyGame/main."
+```
+
+It reads `.health`, which the mirror rewrites in its root folder every 15 s, so it works outside Docker too:
+`VertexMirror health --root <folder>`.
+
 **systemd**: publish (`dotnet publish Vertex.Mirror -c Release -r linux-x64 -o /opt/vertex-mirror`) and install
 [vertex-mirror.service](https://github.com/EntexInteractive/Vertex/blob/main/Vertex.Mirror/vertex-mirror.service). The root is `/var/lib/vertex-mirror`; keep
 `config.yml` readable only by the mirror's user, because it holds the service token.

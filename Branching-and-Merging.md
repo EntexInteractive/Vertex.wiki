@@ -71,10 +71,13 @@ versions, keep the one you want, submit on the target, and merge again.
 
 The base is the newest state both branches contain:
 
-- After an earlier merge between the two (in either direction), it's the source side of the latest one, recorded in
-  `revisions.merges`.
-- Before any merge, it's the nearest common ancestor branch as of the older of the two copies: the parent for a parent
-  and child, the branch both were cut from for siblings.
+- What a branch contains is followed through its parent chain and every merge into it, recorded in
+  `revisions.merges`, including merges that came by way of other branches. If main was merged into release-1.0 and
+  release-1.0 into release-2.0, release-2.0 already contains main as of that merge, even though main was never merged
+  into it directly.
+- Of the branches both contain, the base is the one with the newest revision both contain, as of that revision:
+  usually the source or the target as of the latest merge between them, else the nearest branch both were cut from
+  (the parent for a parent and child, the branch both were cut from for siblings).
 
 Every merge is complete: conflicts either refuse it or are settled by `--take-source`/`--keep-target`. Every merge
 that settles anything is recorded, even when it writes no revision, so a conflict you settled once never comes back.
@@ -103,8 +106,12 @@ vx branch release-2.0 --merge-to main
   first hop that conflicts, hits a lock, or has nothing to do, and it continues past a target only when that hop wrote
   a revision.
 - The revision that started the chain stands either way.
-- A missed hop is caught up by the next revision on the branch, because a merge takes everything since the last merge
-  between the two. To unblock a stuck hop now, resolve it with `vx merge <branch> --into <target>` and a side.
+- A hop stopped by locked files carries on by itself: as soon as the locks on the target are released (unlocked,
+  reverted or submitted), the server runs the chain again from that hop, credited to the person whose revision
+  started it. `vx submit` says so ("It merges by itself once the lock is released").
+- A hop stopped by a conflict waits for a person: settle it with `vx merge <branch> --into <target>` and a side, and
+  the chain carries on from there. Otherwise the next revision on the branch tries again, because a merge takes
+  everything since the last merge between the two.
 - Targets must share history with the branch, and loops are refused. A branch that others merge into can't be deleted.
 - `vx branch --merge-to none` stops the chain. `vx submit --merge-to <branch>` does a one-off merge after a submit.
 

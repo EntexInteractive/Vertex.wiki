@@ -96,6 +96,23 @@ the parent's head as `base_revision`. No content is copied. A branch's head revi
 `GREATEST(base_revision, its own latest)`. A blank branch starts with no rows and no base. See
 [Branching and merging](Branching-and-Merging).
 
+## Finding what a merge changes
+
+A merge, and the merge preview behind each arrow of the desktop app's branch graph, first finds the paths whose file
+ids differ between the two heads, then looks up each one's id at the merge base. The cost follows what changed, not how
+many files the branches have:
+
+- **Within a project**, only paths changed since the two shared their files can differ. A branch's head rows are only
+  written by its own revisions (every write and delete is in `revisions.changes`) and by the copy of its parent at its
+  base revision. So the candidates are the own changes of each branch on the two parent chains below their nearest
+  common ancestor, plus the ancestor's changes between the two copy points, and only those paths are compared. On
+  production's 350k-file branches that takes 70-200 ms where comparing the whole file lists took 2-5 s.
+- **With an upstream** (another project) there's no shared history to narrow it down, so both whole file lists are
+  compared. A merge into the upstream only compares the paths it owns: the link's paths, or the upstream's top-level
+  folders and files, which are cached under the upstream's head.
+- **Previews** are cached under both heads and the last merge, so the graph only compares files again after a branch
+  moves. A preview the graph gives up on after 15 s goes on in the background and caches its answer for the next view.
+
 ## Upstreams
 
 A branch can take its files from a branch of another project (`branches.upstreams`). The two are merged with the

@@ -46,7 +46,8 @@ scanner guards against this the way git does: a file's stats are trusted only if
 
 ### Ignore rules
 
-`.vxignore` is applied only to untracked files, so ignoring a tracked file never deletes it from the server. Ignored
+`.vxignore` (or the root `.gitignore` when there is no `.vxignore`, plus an implicit `.git`) is applied only to
+untracked files, so ignoring a tracked file never deletes it from the server. Ignored
 folders are skipped during the listing, so `DerivedDataCache/` costs nothing to scan. See
 [Ignore rules](Ignore-Rules).
 
@@ -102,12 +103,15 @@ Outside workspaces, `vx` keeps two files in `~/.vertex/` (`VX_CONFIG_DIR` moves 
 | `config.json` | Settings from `vx config`, today only the default server. |
 
 The server for a command is chosen in this order: `--server`, the workspace's server, `vx config server`, then
-`http://127.0.0.1:5000`.
+`http://127.0.0.1:5000`. `vx init`, `vx clone`, `vx fetch` and the desktop app write the server they used into the
+workspace's `.vx/config` (`Address=`), so changing the default server later never points an existing workspace at a
+server that doesn't have its project. Workspaces created before this have no `Address=` line and follow the default
+server; add the line by hand to pin one.
 
 ## Code
 
-- `Vertex.Core.Client/Workspaces/VWorkspace.cs`, `WorkspaceConfig.cs`, `WorkspaceIndex.cs`
-- `Vertex.Core.Client/Workspaces/WorkspaceScanner.cs`, `WorkspaceLocks.cs`, `WorkspaceMonitor.cs`
+- `Vertex.Workspaces/VWorkspace.cs`, `WorkspaceConfig.cs`, `WorkspaceIndex.cs`
+- `Vertex.Workspaces/WorkspaceScanner.cs`, `WorkspaceLocks.cs`, `WorkspaceMonitor.cs`
 - `Vertex.Cli/Files/WorkspaceSync.cs`
-- `Vertex.Core.Client/IO/IgnoreRules.cs`, `Vertex.Core.Client/Auth/CredentialStore.cs`,
-  `Vertex.Core.Client/Config/UserConfig.cs`
+- `Vertex.Workspaces/IO/IgnoreRules.cs`, `Vertex.Workspaces/Auth/CredentialStore.cs`,
+  `Vertex.Workspaces/Config/UserConfig.cs`
