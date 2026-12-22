@@ -68,7 +68,7 @@ starts with `Resync`), then applies events as they come, and after reconnecting 
 
 | Type | When |
 |---|---|
-| `agent.added`, `agent.updated`, `agent.removed` | An admin added an agent, changed it (labels, turned off or on, new token) or removed it. |
+| `agent.added`, `agent.updated`, `agent.removed` | An admin added an agent, changed it (pools, turned off or on, new token) or removed it. |
 | `agent.connected` | An agent connected and is waiting for jobs (or still working on one after reconnecting). |
 | `agent.disconnected` | An agent disconnected, or stopped responding (its server instance went away). |
 | `agent.busy`, `agent.idle` | An agent took a job, or finished it. |

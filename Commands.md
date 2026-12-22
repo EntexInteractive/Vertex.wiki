@@ -74,24 +74,26 @@ See [Build agents](Build-Agents).
 Agent add
 ---------
 
-    vx agent add <name> [--label] [--server] [--verbose]
+    vx agent add [--server] [--verbose]
 
-Adds a build agent and prints the one line to run on its machine, `VertexAgent --server <server> --token <token>`. The
-token is shown only this once. Running that line enrolls the machine: the agent checks the token with the server, saves
-both, and connects.
+Makes a token for a new build agent and prints the one line to run on its machine,
+`VertexAgent --server <server> --token <token>`. The token is shown only this once. Running that line enrolls the
+machine: the agent checks the token with the server, saves both, and connects. It names itself after the machine (its
+host name in lowercase, with `-2`, `-3`, ... when another agent has that name) and joins the pools for its OS and CPU
+type (`windows`, `x64`). Until then it's listed as `new-xxxxxx`, waiting for its machine. Add it to more pools with
+[`vx agent pool`](#agent-pool).
 
 | Parameter | Short hand | Type | Required | Description |
 |---|---|---|---|---|
-| label | \-l | string | No | Labels jobs can ask this agent for, e.g. `ue5` or `gpu`. Repeat it or separate them with commas. The agent adds its OS and CPU type itself. |
-| name | | string | Yes | The agent's name, e.g. `build-01`. One per machine. |
 | server | \-s | string | No | The server address to use. |
 | verbose | \-v | bool | No | Displays verbose output. |
 
 #### Examples
 
-Add a Windows build machine with Unreal Engine installed:
+Add a build machine, then add it to a pool once it has connected:
 
-    vx agent add build-01 --label ue5
+    vx agent add
+    vx agent pool build-pc-07 ue5
 
 Agent list
 ----------
@@ -99,35 +101,37 @@ Agent list
     vx agent list [--server] [--verbose]
     vx agents
 
-Lists every agent: online (connected and waiting), busy (working on a job), offline or disabled, its machine, labels,
-version, when it was last seen and the job it's working on.
+Lists every agent: online (connected and waiting), busy (working on a job), offline or disabled, its machine, pools,
+free disk space (in red under 10% or 20 GB), version, when it was last seen and the job it's working on.
 
 | Parameter | Short hand | Type | Required | Description |
 |---|---|---|---|---|
 | server | \-s | string | No | The server address to use. |
 | verbose | \-v | bool | No | Displays verbose output. |
 
-Agent label
------------
+Agent pool
+----------
 
-    vx agent label <name> [labels] [--remove] [--server] [--verbose]
+    vx agent pool <name> [pools] [--remove] [--server] [--verbose]
 
-Adds labels to an agent, or takes them away with `--remove`. Without labels it shows the agent's labels. A job runs only
-on an agent that has every label it asks for. Labels are lowercase letters, digits, `.`, `-`, `_` and `:`; labels
-starting with `agent:` are kept for the label each agent has by name (`agent:build-01`).
+Adds an agent to pools, or takes it out of them with `--remove`. Without pools it shows the agent's pools. A job runs only
+on an agent that's in every pool it asks for. Every agent starts in the pools for its OS (`windows`, `linux`, `macos`) and
+CPU type (`x64`, `arm64`); take it out of those only if jobs for them shouldn't run there. Pool names are lowercase
+letters, digits, `.`, `-`, `_` and `:`; names starting with `agent:` are kept for the pool each agent is in by itself
+(`agent:build-01`).
 
 | Parameter | Short hand | Type | Required | Description |
 |---|---|---|---|---|
-| labels | | string | No | The labels to add or remove. |
 | name | | string | Yes | The agent's name. |
-| remove | \-r | bool | No | Take the labels away instead of adding them. |
+| pools | | string | No | The pools to add the agent to, or take it out of. |
+| remove | \-r | bool | No | Take the agent out of the pools instead of adding it. |
 | server | \-s | string | No | The server address to use. |
 | verbose | \-v | bool | No | Displays verbose output. |
 
 #### Examples
 
-    vx agent label build-01 ue5 gpu
-    vx agent label build-01 gpu --remove
+    vx agent pool build-01 ue5 gpu
+    vx agent pool build-01 gpu --remove
 
 Agent disable
 -------------

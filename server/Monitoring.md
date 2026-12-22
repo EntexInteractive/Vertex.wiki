@@ -70,7 +70,7 @@ and Npgsql (query durations, pool usage) metrics, the server reports its own. Du
 | `vertex_auth_logins_total` (by `outcome`: success, failed, disabled, throttled) | Login activity and brute-force attempts. |
 | `vertex_agents_connected` | [Build agents](Build-Agents) connected to this instance. Sum across instances for the whole pool. |
 | `vertex_jobs_created_total` (by `kind`), `vertex_jobs_completed_total` (by `kind`, `result`: succeeded, failed) | Jobs queued for build agents, and how they ended. |
-| `vertex_jobs_queue_wait_seconds` | Time from a job being queued to an agent getting it. Climbing means too few agents, or none with the labels jobs ask for. |
+| `vertex_jobs_queue_wait_seconds` | Time from a job being queued to an agent getting it. Climbing means too few agents, or none in the pools jobs ask for. |
 | `vertex_jobs_requeued_total` | Jobs put back in the queue because their agent went away mid-job. A steady rate means agents are crashing or losing their connection. |
 
 ## Suggested alerts

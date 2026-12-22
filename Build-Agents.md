@@ -10,22 +10,27 @@ the **Agents** section of the desktop app and web UI, which updates live as agen
 
 1. On any machine with `vx`, as a server admin:
 
-       vx agent add build-01 --label ue5
+       vx agent add
 
-   It prints one line, with a token that's shown only this once:
+   Or click **Add agent** on the Agents page. Either way you get one line, with a token that's shown only this once:
 
        VertexAgent --server https://vertex.example.com --token vxa_...
 
 2. On the build machine, run that line once. The agent checks the token with the server, saves the server and token in
-   `agent.json` in its folder, and connects:
+   `agent.json` in its folder, and connects. It names itself after the machine, in lowercase (`build-pc-07`, or
+   `build-pc-07-2` when another agent already has that name), and joins the [pools](#pools) for its OS and CPU type:
 
-       [12:00:01 INF] Enrolled as build-01 on https://vertex.example.com; saved to C:\ProgramData\VertexAgent\agent.json, so later starts need no arguments.
-       [12:00:01 INF] Connected to https://vertex.example.com as build-01 (labels: ue5, windows, x64). Waiting for jobs.
+       [12:00:01 INF] Enrolled as build-pc-07 on https://vertex.example.com; saved to C:\ProgramData\VertexAgent\agent.json, so later starts need no arguments.
+       [12:00:01 INF] Connected to https://vertex.example.com as build-pc-07 (pools: windows, x64). Waiting for jobs.
+
+   Until it connects, the agent is listed as `new-xxxxxx`, waiting for its machine. It keeps its name after that, even
+   if the machine is renamed, so jobs aimed at it keep working.
 
 3. Check it from anywhere:
 
        vx agents
-       vx agent test build-01
+       vx agent test build-pc-07
+       vx agent pool build-pc-07 ue5      # optional: another pool jobs can ask for
 
 The agent's folder is `C:\ProgramData\VertexAgent` on Windows and `/var/lib/vertex-agent` elsewhere. Change it with
 `--root <folder>` or `VX_AGENT_ROOT`. On Windows the saved token is encrypted for the machine (DPAPI), so it works for the
@@ -49,13 +54,29 @@ Game builds need GPUs, console SDKs, licensed toolchains and large, warm workspa
 the intermediate files the last one left. Containers get in the way of all of that, especially on Windows, so agents run
 jobs directly on the machine, like Unreal Horde's agents. Containers may come later as an option for Linux-only jobs.
 
-## Labels
+## Pools
 
-Jobs ask for labels, and run only on an agent that has every label they ask for. Each agent has:
+A pool is a group of agents that can run the same jobs: `windows`, `ue5`, `gpu`. Jobs ask for pools, and run only on an
+agent that's in every pool they ask for. An agent can be in any number of them.
 
-- the labels an admin gave it: `vx agent add --label`, `vx agent label build-01 gpu`, or the Agents page;
-- its OS (`windows`, `linux`, `macos`) and CPU type (`x64`, `arm64`), which the agent reports itself;
-- `agent:<name>`, so a job can ask for one particular machine (`vx agent test build-01` uses it).
+- Every agent starts in the pools for its OS (`windows`, `linux`, `macos`) and CPU type (`x64`, `arm64`), the first time
+  it connects. After that they're ordinary pools: take it out of one only if jobs for it shouldn't run there.
+- Add it to more with `vx agent pool build-pc-07 ue5 gpu`, take it out with `--remove`, or click **Edit pools** on the
+  Agents page. The page's pool picker shows the agents in one pool and how many of them are online.
+- Each agent is also in `agent:<name>` by itself, so a job can ask for one particular machine (`vx agent test build-pc-07`
+  uses it).
+
+## What the Agents page shows
+
+Click an agent for its details, so you needn't log in to the machine to find out:
+
+- **IP address:** the machine's own addresses (on networks with a gateway first, so virtual switches don't crowd them out),
+  and the address the server saw it connect from when that's different (a router or proxy in between).
+- **Disk:** free and total space on the drive that holds the agent's folder, checked when the agent connects and after
+  every job. It turns orange under 10% or 20 GB free: builds fail in odd ways when the disk fills. `vx agents` shows it
+  in red.
+- **OS, CPU and memory:** the OS version (`Windows 11 Pro (10.0.26200)`, `Ubuntu 24.04.1 LTS`), the CPU's model and cores.
+- **Folder, version, and when it connected** and was added.
 
 ## Status
 
@@ -85,7 +106,7 @@ so it works through Cloudflare Tunnel and needs no open port on the build machin
 once.
 
 Jobs belong to a project and branch. Creating one records `job.created` in the project's [events](Events), which wakes
-every server instance; the instance holding an idle agent with the right labels claims the job for it in one statement
+every server instance; the instance holding an idle agent in the right pools claims the job for it in one statement
 and sends it down that agent's stream. The agent reports `running`, then `succeeded` or `failed` (`job.completed`).
 
 Agent tokens (`vxa_...`) log in under their own scheme and reach only the agent connection: they can't read projects or
